@@ -14,15 +14,18 @@ import {
   MapPin,
 } from 'lucide-react-native';
 import { dish, restaurant, type Order, type Command } from '../../domain/model';
-import { colors, fonts, Button, feedback } from '../../ui/theme';
+import { fonts, Button, feedback, themed, useColors } from '../../ui/theme';
 import { photos } from '../../ui/photos';
 import { Sheet } from '../../ui/sheet';
 import { CourierMap, type RouteStage } from './courier-map';
-import { s, time, type Props } from './shared';
+import { time, useShared, type Props } from './shared';
 
 type JobProps = Pick<Props, 'busy' | 'send'> & { order: Order };
 
 function Stops({ order }: { order: Order }) {
+  const colors = useColors();
+  const s = useShared();
+  const styles = useStyles();
   const collected = order.status === 'pickedUp';
   return (
     <View style={{ gap: 14 }}>
@@ -45,7 +48,7 @@ function Stops({ order }: { order: Order }) {
       </View>
       <View style={s.row}>
         <View style={styles.stop}>
-          <House size={17} color={colors.white} />
+          <House size={17} color={colors.onInk} />
         </View>
         <View style={styles.address}>
           <Text style={styles.meta}>Drop-off</Text>
@@ -57,6 +60,8 @@ function Stops({ order }: { order: Order }) {
 }
 
 function Manifest({ order }: { order: Order }) {
+  const s = useShared();
+  const styles = useStyles();
   return (
     <View style={styles.section}>
       {order.lines.map(({ itemId, quantity }) => (
@@ -71,6 +76,9 @@ function Manifest({ order }: { order: Order }) {
 }
 
 function OrderInfo({ order }: { order: Order }) {
+  const colors = useColors();
+  const s = useShared();
+  const styles = useStyles();
   const count = order.lines.reduce((total, line) => total + line.quantity, 0);
   return (
     <View style={[s.row, { justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }]}>
@@ -90,6 +98,9 @@ function OrderInfo({ order }: { order: Order }) {
 }
 
 function Offer({ order, busy, send }: JobProps) {
+  const colors = useColors();
+  const s = useShared();
+  const styles = useStyles();
   return (
     <View style={[styles.section, { gap: 18 }]}>
       <OrderInfo order={order} />
@@ -109,6 +120,9 @@ function Offer({ order, busy, send }: JobProps) {
 }
 
 function JobActions({ order, busy, send }: JobProps) {
+  const colors = useColors();
+  const s = useShared();
+  const styles = useStyles();
   const [dialog, setDialog] = useState<'release' | 'issue' | 'deliver'>();
   const close = () => setDialog(undefined);
   const orderId = order.id;
@@ -239,6 +253,7 @@ function JobActions({ order, busy, send }: JobProps) {
 }
 
 function ActiveJob({ order, busy, send }: JobProps) {
+  const styles = useStyles();
   const pickup = order.status === 'claimed';
   const { issue, reply } = order.delivery ?? {};
   const title = pickup
@@ -269,17 +284,20 @@ function ActiveJob({ order, busy, send }: JobProps) {
 }
 
 function Ready({ history, releasedId }: { history: Order[]; releasedId?: number }) {
+  const colors = useColors();
+  const s = useShared();
+  const styles = useStyles();
   const complete = history.length && releasedId === undefined ? history[0] : undefined;
   return (
     <>
       <View style={{ gap: 8 }}>
         <View style={[s.row, { gap: 5 }]}>
           {complete ? (
-            <CheckCheck color={colors.green} size={18} />
+            <CheckCheck color={colors.greenText} size={18} />
           ) : (
             <MapPin color={colors.muted} size={16} />
           )}
-          <Text style={[styles.meta, complete && { color: colors.green }]}>
+          <Text style={[styles.meta, complete && { color: colors.greenText }]}>
             {complete ? 'Order #' + complete.id + ' · ' + time(complete.updatedAt) : 'Toronto'}
           </Text>
         </View>
@@ -303,13 +321,16 @@ function Ready({ history, releasedId }: { history: Order[]; releasedId?: number 
 }
 
 function Recent({ history }: { history: Order[] }) {
+  const colors = useColors();
+  const s = useShared();
+  const styles = useStyles();
   if (!history.length) return null;
   return (
     <View style={styles.section}>
       <Text style={s.item}>Recent deliveries</Text>
       {history.slice(0, 8).map((order) => (
         <View key={order.id} style={s.row}>
-          <PackageCheck size={22} color={colors.green} />
+          <PackageCheck size={22} color={colors.greenText} />
           <View style={{ flex: 1 }}>
             <Text style={styles.item}>{order.address}</Text>
             <Text style={styles.meta}>Order #{order.id}</Text>
@@ -322,6 +343,8 @@ function Recent({ history }: { history: Order[] }) {
 }
 
 export function Courier({ state, busy, send }: Props) {
+  const s = useShared();
+  const styles = useStyles();
   const [releasedId, setReleasedId] = useState<number>();
   const { bottom } = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -402,64 +425,66 @@ export function Courier({ state, busy, send }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  workspace: { flex: 1, flexDirection: 'row', backgroundColor: colors.surface },
-  panel: {
-    paddingHorizontal: 22,
-    paddingTop: 22,
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    marginTop: -26,
-    gap: 20,
-  },
-  rail: { paddingHorizontal: 28, paddingTop: 32, borderRadius: 0, marginTop: 0 },
-  title: {
-    color: colors.ink,
-    fontFamily: fonts.bold,
-    fontSize: 31,
-    letterSpacing: -1.35,
-    lineHeight: 37,
-  },
-  meta: { fontFamily: fonts.medium, fontSize: 14, letterSpacing: -0.2, color: colors.muted },
-  section: {
-    gap: 12,
-    paddingTop: 16,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.line,
-  },
-  stop: {
-    width: 33,
-    height: 33,
-    borderRadius: 17,
-    backgroundColor: colors.ink,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  connector: {
-    position: 'absolute',
-    left: 15,
-    width: 3,
-    backgroundColor: colors.line,
-    top: 18,
-    bottom: 18,
-  },
-  address: { flex: 1, gap: 1 },
-  item: { fontFamily: fonts.bold, color: colors.ink, fontSize: 16, letterSpacing: -0.4 },
-  photo: { width: 42, height: 38, borderRadius: 10, backgroundColor: colors.soft },
-  quantity: {
-    minWidth: 30,
-    paddingVertical: 4,
-    paddingHorizontal: 6,
-    textAlign: 'center',
-    backgroundColor: colors.soft,
-    color: colors.ink,
-    borderRadius: 9,
-    overflow: 'hidden',
-    fontFamily: fonts.bold,
-    fontSize: 16,
-    fontVariant: ['tabular-nums'],
-  },
-  message: { borderRadius: 18, padding: 16, gap: 8 },
-  cancel: { minHeight: 44, justifyContent: 'center', alignItems: 'center' },
-});
+const useStyles = themed((colors) =>
+  StyleSheet.create({
+    workspace: { flex: 1, flexDirection: 'row', backgroundColor: colors.surface },
+    panel: {
+      paddingHorizontal: 22,
+      paddingTop: 22,
+      backgroundColor: colors.surface,
+      borderTopLeftRadius: 28,
+      borderTopRightRadius: 28,
+      marginTop: -26,
+      gap: 20,
+    },
+    rail: { paddingHorizontal: 28, paddingTop: 32, borderRadius: 0, marginTop: 0 },
+    title: {
+      color: colors.ink,
+      fontFamily: fonts.bold,
+      fontSize: 31,
+      letterSpacing: -1.35,
+      lineHeight: 37,
+    },
+    meta: { fontFamily: fonts.medium, fontSize: 14, letterSpacing: -0.2, color: colors.muted },
+    section: {
+      gap: 12,
+      paddingTop: 16,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.line,
+    },
+    stop: {
+      width: 33,
+      height: 33,
+      borderRadius: 17,
+      backgroundColor: colors.ink,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    connector: {
+      position: 'absolute',
+      left: 15,
+      width: 3,
+      backgroundColor: colors.line,
+      top: 18,
+      bottom: 18,
+    },
+    address: { flex: 1, gap: 1 },
+    item: { fontFamily: fonts.bold, color: colors.ink, fontSize: 16, letterSpacing: -0.4 },
+    photo: { width: 42, height: 38, borderRadius: 10, backgroundColor: colors.soft },
+    quantity: {
+      minWidth: 30,
+      paddingVertical: 4,
+      paddingHorizontal: 6,
+      textAlign: 'center',
+      backgroundColor: colors.soft,
+      color: colors.ink,
+      borderRadius: 9,
+      overflow: 'hidden',
+      fontFamily: fonts.bold,
+      fontSize: 16,
+      fontVariant: ['tabular-nums'],
+    },
+    message: { borderRadius: 18, padding: 16, gap: 8 },
+    cancel: { minHeight: 44, justifyContent: 'center', alignItems: 'center' },
+  }),
+);

@@ -1,18 +1,20 @@
 import { View, Pressable, Text, StyleSheet, ScrollView } from 'react-native';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { colors as c, Button } from '../../ui/theme';
+import { Button, useColors } from '../../ui/theme';
 import { Header, backToMenu } from '../../ui/navigation';
 import { photos } from '../../ui/photos';
 import { dish, money, price } from '../../domain/model';
 import { useBag } from '../../data/bag';
 import { useSession } from '../../data/session';
 import { SharedBag } from './group';
-import { Destination, Stepper, Receipt, s } from './common';
+import { Destination, Stepper, Receipt, useCommon } from './common';
 import { Frankie } from './frankie';
 import { Checkout } from './checkout';
 
 export function Summary({ page = false }: { page?: boolean }) {
+  const c = useColors();
+  const s = useCommon();
   const { lines, requestId, address, clear, change } = useBag();
   const { state, send, busy } = useSession();
   const totals = price(lines);
@@ -31,7 +33,7 @@ export function Summary({ page = false }: { page?: boolean }) {
           {unavailable ? (
             <Text
               accessibilityRole="alert"
-              style={[s.strong, { color: c.red, textAlign: 'center' }]}
+              style={[s.strong, { color: c.redText, textAlign: 'center' }]}
             >
               Remove sold-out items to place your order.
             </Text>
@@ -61,7 +63,7 @@ export function Summary({ page = false }: { page?: boolean }) {
           <Text style={[s.name, { flex: 1 }]}>Frankie’s</Text>
           {page ? (
             <Pressable style={local.more} onPress={backToMenu} accessibilityRole="button">
-              <Text style={[s.strong, { color: c.red }]}>Add items</Text>
+              <Text style={[s.strong, { color: c.redText }]}>Add items</Text>
             </Pressable>
           ) : null}
         </View>
@@ -101,6 +103,7 @@ export function Summary({ page = false }: { page?: boolean }) {
 }
 
 export function Bag() {
+  const s = useCommon();
   const { lines } = useBag();
   const {
     state: { group },

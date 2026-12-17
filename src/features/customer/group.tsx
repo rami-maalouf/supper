@@ -8,14 +8,17 @@ import { splitShares } from '../../domain/shares';
 import { UsersRound, Check, MapPin, Copy } from 'lucide-react-native';
 import { router } from 'expo-router';
 import { Sheet } from '../../ui/sheet';
-import { colors as c, fonts as f, Button, feedback } from '../../ui/theme';
+import { fonts as f, Button, feedback, themed, useColors } from '../../ui/theme';
 import { photos } from '../../ui/photos';
 import { combinedLines, dish, money, price, type Group, type Member } from '../../domain/model';
 import { useSession } from '../../data/session';
 import { useBag } from '../../data/bag';
-import { s, Stepper, Receipt } from './common';
+import { useCommon, Stepper, Receipt } from './common';
 
 export function Invite() {
+  const c = useColors();
+  const s = useCommon();
+  const g = useStyles();
   const [open, setOpen] = useState(false);
   const [joining, setJoining] = useState(false);
   const [split, setSplit] = useState(false);
@@ -125,7 +128,7 @@ export function Invite() {
             </View>
           ) : null}
           {message ? (
-            <Text accessibilityRole="alert" style={[s.hint, { color: c.red }]}>
+            <Text accessibilityRole="alert" style={[s.hint, { color: c.redText }]}>
               {message}
             </Text>
           ) : null}
@@ -142,6 +145,9 @@ export function Invite() {
 }
 
 export function GroupBanner({ group }: { group: Group }) {
+  const c = useColors();
+  const s = useCommon();
+  const g = useStyles();
   const [copied, setCopied] = useState(false);
   const count = group.members.length;
   const compact = useWindowDimensions().width < 365;
@@ -195,13 +201,16 @@ export function GroupBanner({ group }: { group: Group }) {
         <Text selectable accessibilityLiveRegion="polite" style={g.codeText}>
           {copied ? 'Copied' : 'Code ' + group.code}
         </Text>
-        {copied ? <Check color={c.green} size={16} /> : <Copy color={c.ink} size={15} />}
+        {copied ? <Check color={c.greenText} size={16} /> : <Copy color={c.ink} size={15} />}
       </Pressable>
     </View>
   );
 }
 
 function Person({ member, index }: { member: Member; index: number }) {
+  const c = useColors();
+  const s = useCommon();
+  const g = useStyles();
   const { state } = useSession();
   const { me, name, host, ready, lines } = member;
   const sold = lines.some((l) => state.soldOut.includes(l.itemId));
@@ -216,12 +225,12 @@ function Person({ member, index }: { member: Member; index: number }) {
           {me ? ' (you)' : ''}
         </Text>
         <View style={[s.row, { gap: 3 }]}>
-          {ready && !sold ? <Check color={c.green} strokeWidth={2.4} size={15} /> : null}
+          {ready && !sold ? <Check color={c.greenText} strokeWidth={2.4} size={15} /> : null}
           <Text
             style={{
               fontFamily: f.bold,
               fontSize: 13,
-              color: sold ? c.red : ready ? c.green : c.muted,
+              color: sold ? c.redText : ready ? c.greenText : c.muted,
             }}
           >
             {sold ? 'Sold out' : host ? 'Host' : ready ? 'Ready' : 'Choosing'}
@@ -236,7 +245,11 @@ function Person({ member, index }: { member: Member; index: number }) {
               <Text
                 style={[
                   s.hint,
-                  { fontSize: 14, flex: 1, color: state.soldOut.includes(itemId) ? c.red : c.ink },
+                  {
+                    fontSize: 14,
+                    flex: 1,
+                    color: state.soldOut.includes(itemId) ? c.redText : c.ink,
+                  },
                 ]}
               >
                 {quantity} × {dish(itemId).name}
@@ -256,6 +269,9 @@ function Person({ member, index }: { member: Member; index: number }) {
   );
 }
 export function SharedBag({ group, page = false }: { group: Group; page?: boolean }) {
+  const c = useColors();
+  const s = useCommon();
+  const g = useStyles();
   const { state, send, busy } = useSession();
   const [confirm, setConfirm] = useState(false);
   const me = group.members.find((m) => m.me)!;
@@ -299,7 +315,11 @@ export function SharedBag({ group, page = false }: { group: Group; page?: boolea
             accessibilityLiveRegion="polite"
             style={[
               s.strong,
-              { textAlign: 'center', fontSize: 14, color: unavailable.length ? c.red : c.muted },
+              {
+                textAlign: 'center',
+                fontSize: 14,
+                color: unavailable.length ? c.redText : c.muted,
+              },
             ]}
           >
             {explanation}
@@ -341,7 +361,7 @@ export function SharedBag({ group, page = false }: { group: Group; page?: boolea
       <View style={s.paper}>
         <View style={s.between}>
           <View style={[s.row, { flex: 1 }]}>
-            <MapPin size={18} color={c.red} />
+            <MapPin size={18} color={c.redText} />
             <Text style={[s.strong, { flexShrink: 1 }]}>{group.address}</Text>
           </View>
           <Text style={[s.hint, { fontSize: 14 }]}>25–35 min</Text>
@@ -356,14 +376,14 @@ export function SharedBag({ group, page = false }: { group: Group; page?: boolea
           {share ? (
             <View style={[s.between, g.share]}>
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={[s.strong, { color: c.green }]}>
+                <Text style={[s.strong, { color: c.greenText }]}>
                   {me.ready ? 'Your approval' : 'Your share'}
                 </Text>
                 <Text style={[s.hint, { fontSize: 13 }]}>
                   {me.host ? 'Includes tax and delivery.' : 'Includes tax.'}
                 </Text>
               </View>
-              <Text style={[s.name, { color: c.green }]}>{money(share.total)}</Text>
+              <Text style={[s.name, { color: c.greenText }]}>{money(share.total)}</Text>
             </View>
           ) : null}
           <Receipt totals={price(lines)} />
@@ -375,7 +395,7 @@ export function SharedBag({ group, page = false }: { group: Group; page?: boolea
         style={g.link}
         onPress={() => setConfirm(true)}
       >
-        <Text style={[s.strong, { color: c.red }]}>{stop}</Text>
+        <Text style={[s.strong, { color: c.redText }]}>{stop}</Text>
       </Pressable>
       {confirm ? (
         <Sheet title={stop + '?'} close={() => setConfirm(false)}>
@@ -399,57 +419,65 @@ export function SharedBag({ group, page = false }: { group: Group; page?: boolea
   );
 }
 
-const g = StyleSheet.create({
-  invite: {
-    flexDirection: 'row',
-    gap: 7,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: c.soft,
-    borderRadius: 24,
-    paddingHorizontal: 13,
-    minHeight: 40,
-  },
-  field: {
-    fontFamily: f.medium,
-    fontSize: 17,
-    color: c.ink,
-    backgroundColor: c.soft,
-    borderRadius: 15,
-    padding: 16,
-    minHeight: 54,
-  },
-  segment: { backgroundColor: c.soft, flexDirection: 'row', padding: 3, borderRadius: 24 },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 39, borderRadius: 22 },
-  active: { backgroundColor: c.white, boxShadow: '0 1px 5px #1919171C' },
-  link: { alignSelf: 'center', justifyContent: 'center', minHeight: 44 },
-  banner: {
-    flexWrap: 'wrap',
-    gap: 4,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    backgroundColor: c.soft,
-    borderRadius: 17,
-  },
-  code: { minHeight: 42, gap: 5 },
-  codeText: { fontSize: 14, fontFamily: f.bold, color: c.ink, letterSpacing: 0.1 },
-  avatar: {
-    width: 30,
-    height: 30,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  image: {
-    width: 42,
-    height: 42,
-    borderCurve: 'continuous',
-    borderRadius: 11,
-    backgroundColor: c.soft,
-  },
-  share: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: c.line,
-    paddingBottom: 13,
-  },
-});
+const useStyles = themed((c, shadows) =>
+  StyleSheet.create({
+    invite: {
+      flexDirection: 'row',
+      gap: 7,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: c.soft,
+      borderRadius: 24,
+      paddingHorizontal: 13,
+      minHeight: 40,
+    },
+    field: {
+      fontFamily: f.medium,
+      fontSize: 17,
+      color: c.ink,
+      backgroundColor: c.soft,
+      borderRadius: 15,
+      padding: 16,
+      minHeight: 54,
+    },
+    segment: { backgroundColor: c.soft, flexDirection: 'row', padding: 3, borderRadius: 24 },
+    tab: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: 39,
+      borderRadius: 22,
+    },
+    active: { backgroundColor: c.raised, boxShadow: shadows.segment },
+    link: { alignSelf: 'center', justifyContent: 'center', minHeight: 44 },
+    banner: {
+      flexWrap: 'wrap',
+      gap: 4,
+      paddingHorizontal: 11,
+      paddingVertical: 6,
+      backgroundColor: c.soft,
+      borderRadius: 17,
+    },
+    code: { minHeight: 42, gap: 5 },
+    codeText: { fontSize: 14, fontFamily: f.bold, color: c.ink, letterSpacing: 0.1 },
+    avatar: {
+      width: 30,
+      height: 30,
+      borderRadius: 16,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    image: {
+      width: 42,
+      height: 42,
+      borderCurve: 'continuous',
+      borderRadius: 11,
+      backgroundColor: c.soft,
+    },
+    share: {
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: c.line,
+      paddingBottom: 13,
+    },
+  }),
+);

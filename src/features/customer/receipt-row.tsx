@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { ChevronDown, type LucideIcon } from 'lucide-react-native';
 import { dish, money, type Line } from '../../domain/model';
 import { photos } from '../../ui/photos';
-import { colors as c, feedback, fonts as f, shadows } from '../../ui/theme';
+import { feedback, fonts as f, themed, useColors } from '../../ui/theme';
 
 export function ReceiptRow({
   icon: Icon,
@@ -23,6 +23,8 @@ export function ReceiptRow({
   toggle: () => void;
   label?: string;
 }) {
+  const c = useColors();
+  const r = useReceipt();
   return (
     <Pressable
       accessibilityRole="button"
@@ -59,6 +61,7 @@ export function ItemRow({
   amount: number;
   children?: ReactNode;
 }) {
+  const r = useReceipt();
   return (
     <View
       style={[
@@ -80,33 +83,41 @@ export function ItemRow({
   );
 }
 
-export const r = StyleSheet.create({
-  section: {
-    backgroundColor: c.surface,
-    boxShadow: shadows.paper,
-    borderRadius: 24,
-    borderCurve: 'continuous',
-    paddingHorizontal: 18,
-  },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56, paddingVertical: 14 },
-  divider: { borderTopColor: c.line, borderTopWidth: StyleSheet.hairlineWidth },
-  details: { gap: 14, paddingTop: 16, paddingBottom: 18 },
-  amount: {
-    fontFamily: f.bold,
-    fontSize: 17,
-    letterSpacing: -0.45,
-    color: c.ink,
-    fontVariant: ['tabular-nums'],
-  },
-  strong: { fontFamily: f.bold, fontSize: 16, letterSpacing: -0.35, color: c.ink },
-  item: { fontFamily: f.bold, fontSize: 15, letterSpacing: -0.25, color: c.ink },
-  meta: { fontFamily: f.medium, fontSize: 13, lineHeight: 18, color: c.muted },
-  thumb: {
-    width: 40,
-    height: 40,
-    borderRadius: 11,
-    borderCurve: 'continuous',
-    backgroundColor: c.paper,
-  },
-  link: { fontFamily: f.bold, fontSize: 15, letterSpacing: -0.25, color: c.red },
-});
+export const useReceipt = themed((c, shadows) =>
+  StyleSheet.create({
+    section: {
+      backgroundColor: c.surface,
+      boxShadow: shadows.paper,
+      borderRadius: 24,
+      borderCurve: 'continuous',
+      paddingHorizontal: 18,
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      minHeight: 56,
+      paddingVertical: 14,
+    },
+    divider: { borderTopColor: c.line, borderTopWidth: StyleSheet.hairlineWidth },
+    details: { gap: 14, paddingTop: 16, paddingBottom: 18 },
+    amount: {
+      fontFamily: f.bold,
+      fontSize: 17,
+      letterSpacing: -0.45,
+      color: c.ink,
+      fontVariant: ['tabular-nums'],
+    },
+    strong: { fontFamily: f.bold, fontSize: 16, letterSpacing: -0.35, color: c.ink },
+    item: { fontFamily: f.bold, fontSize: 15, letterSpacing: -0.25, color: c.ink },
+    meta: { fontFamily: f.medium, fontSize: 13, lineHeight: 18, color: c.muted },
+    thumb: {
+      width: 40,
+      height: 40,
+      borderRadius: 11,
+      borderCurve: 'continuous',
+      backgroundColor: c.paper,
+    },
+    link: { fontFamily: f.bold, fontSize: 15, letterSpacing: -0.25, color: c.redText },
+  }),
+);

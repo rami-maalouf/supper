@@ -4,26 +4,25 @@ import { Bike, Check, Clock3, UsersRound } from 'lucide-react-native';
 import { dish, type Order } from '../../domain/model';
 import { photos } from '../../ui/photos';
 import { Sheet } from '../../ui/sheet';
-import { Button, colors, fonts } from '../../ui/theme';
+import { Button, fonts, themed, useColors, type Colors } from '../../ui/theme';
 import { Refunds, pendingClaims } from './Refunds';
-import { historyLabel, s, time, type Props } from './shared';
-
-const attention = { color: colors.red, backgroundColor: colors.tint };
-const good = { color: colors.green, backgroundColor: colors.sage };
-const neutral = { color: colors.ink, backgroundColor: colors.soft };
+import { historyLabel, sharedStyles, time, useShared, type Props } from './shared';
 
 export function itemCount(order: Order) {
   const count = order.lines.reduce((sum, line) => sum + line.quantity, 0);
   return count === 1 ? '1 item' : count + ' items';
 }
 
-export function ticketStatus(order: Order) {
+export function ticketStatus(order: Order, colors: Colors) {
+  const attention = { color: colors.redText, backgroundColor: colors.tint };
+  const good = { color: colors.greenText, backgroundColor: colors.sage };
+  const neutral = { color: colors.ink, backgroundColor: colors.soft };
   if (pendingClaims(order).length) return { label: 'Missing item', ...attention };
   switch (order.status) {
     case 'placed':
       return { label: 'New order', ...attention };
     case 'preparing':
-      return { label: 'Preparing', color: colors.ink, backgroundColor: colors.cream };
+      return { label: 'Preparing', color: colors.onCream, backgroundColor: colors.cream };
     case 'ready':
       return { label: 'Ready', ...good };
     case 'claimed':
@@ -41,14 +40,20 @@ export function ticketStatus(order: Order) {
 type TicketProps = Pick<Props, 'send' | 'busy'> & { order: Order };
 
 function Actions({ order, busy, send }: TicketProps) {
+  const colors = useColors();
+  const s = useShared();
+  const styles = useStyles();
   const [confirm, setConfirm] = useState(false);
   const { id: orderId, status } = order;
   if (status === 'claimed' || status === 'ready') {
     const released = !!order.delivery?.releases;
     return (
       <View style={styles.pickup}>
-        <Bike size={22} color={colors.green} />
-        <Text style={[s.body, { flex: 1, color: colors.green }]} accessibilityLiveRegion="polite">
+        <Bike size={22} color={colors.greenText} />
+        <Text
+          style={[s.body, { flex: 1, color: colors.greenText }]}
+          accessibilityLiveRegion="polite"
+        >
           {status === 'ready'
             ? released
               ? 'The courier released this pickup. Hold the order for another courier.'
@@ -106,7 +111,10 @@ export function Ticket({
   wide,
   compact = false,
 }: TicketProps & { wide: boolean; compact?: boolean }) {
-  const status = ticketStatus(order);
+  const colors = useColors();
+  const s = useShared();
+  const styles = useStyles();
+  const status = ticketStatus(order, colors);
   return (
     <View style={[styles.ticket, wide && styles.large, compact && { gap: 10 }]}>
       <View
@@ -194,46 +202,49 @@ export function Ticket({
   );
 }
 
-const styles = StyleSheet.create({
-  ticket: { backgroundColor: colors.surface, borderRadius: 24, paddingBottom: 16, gap: 18 },
-  large: { paddingBottom: 24, gap: 24 },
-  header: { paddingTop: 20, gap: 7 },
-  number: {
-    fontFamily: fonts.black,
-    fontSize: 24,
-    letterSpacing: -1,
-    color: colors.ink,
-    fontVariant: ['tabular-nums'],
-  },
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: 24,
-  },
-  dot: { width: 7, height: 7, borderRadius: 4 },
-  tear: { justifyContent: 'center', paddingHorizontal: 16 },
-  notch: {
-    position: 'absolute',
-    backgroundColor: colors.paper,
-    borderRadius: 9,
-    width: 18,
-    height: 18,
-  },
-  perforation: { borderTopWidth: 1, borderColor: colors.line, borderStyle: 'dashed' },
-  row: { paddingVertical: 14 },
-  image: { width: 52, height: 52, borderRadius: 12, backgroundColor: colors.line },
-  column: { ...s.label, color: colors.muted, fontSize: 13 },
-  quantity: {
-    ...s.qty,
-    backgroundColor: colors.ink,
-    color: colors.white,
-    fontSize: 18,
-    minWidth: 34,
-  },
-  rule: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
-  pickup: { ...s.row, backgroundColor: colors.sage, padding: 16, borderRadius: 16 },
-  cancel: { minHeight: 44, alignItems: 'center', justifyContent: 'center', marginBottom: -8 },
+const useStyles = themed((colors, shadows) => {
+  const s = sharedStyles(colors, shadows);
+  return StyleSheet.create({
+    ticket: { backgroundColor: colors.surface, borderRadius: 24, paddingBottom: 16, gap: 18 },
+    large: { paddingBottom: 24, gap: 24 },
+    header: { paddingTop: 20, gap: 7 },
+    number: {
+      fontFamily: fonts.black,
+      fontSize: 24,
+      letterSpacing: -1,
+      color: colors.ink,
+      fontVariant: ['tabular-nums'],
+    },
+    badge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingHorizontal: 11,
+      paddingVertical: 6,
+      borderRadius: 24,
+    },
+    dot: { width: 7, height: 7, borderRadius: 4 },
+    tear: { justifyContent: 'center', paddingHorizontal: 16 },
+    notch: {
+      position: 'absolute',
+      backgroundColor: colors.paper,
+      borderRadius: 9,
+      width: 18,
+      height: 18,
+    },
+    perforation: { borderTopWidth: 1, borderColor: colors.line, borderStyle: 'dashed' },
+    row: { paddingVertical: 14 },
+    image: { width: 52, height: 52, borderRadius: 12, backgroundColor: colors.line },
+    column: { ...s.label, color: colors.muted, fontSize: 13 },
+    quantity: {
+      ...s.qty,
+      backgroundColor: colors.ink,
+      color: colors.onInk,
+      fontSize: 18,
+      minWidth: 34,
+    },
+    rule: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
+    pickup: { ...s.row, backgroundColor: colors.sage, padding: 16, borderRadius: 16 },
+    cancel: { minHeight: 44, alignItems: 'center', justifyContent: 'center', marginBottom: -8 },
+  });
 });

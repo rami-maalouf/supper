@@ -1,7 +1,9 @@
 import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
-import { colors as c } from '../../ui/theme';
 
-// a die-cut pizzeria seal. keep the scallops round at any size.
+// a die-cut pizzeria seal. it is a printed sticker, so it keeps its colours in both appearances.
+const c = { white: '#FFFFFF', red: '#D6341D', cream: '#FFF4D9' };
+
+// keep the scallops round at any size.
 const scallops = Array.from({ length: 18 }, (_, i) => {
   const theta = (i * Math.PI) / 9;
   return { cx: 50 + 39 * Math.cos(theta), cy: 50 + 39 * Math.sin(theta) };

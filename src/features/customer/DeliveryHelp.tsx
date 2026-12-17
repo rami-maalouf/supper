@@ -2,10 +2,12 @@ import { Text, View, useWindowDimensions } from 'react-native';
 import { CircleCheck } from 'lucide-react-native';
 import type { Order } from '../../domain/model';
 import { useSession } from '../../data/session';
-import { Button, colors } from '../../ui/theme';
-import { s } from './common';
+import { Button, useColors } from '../../ui/theme';
+import { useCommon } from './common';
 
 export function DeliveryHelp({ order, description }: { order: Order; description: string }) {
+  const colors = useColors();
+  const s = useCommon();
   const { busy, send } = useSession();
   const { height } = useWindowDimensions();
   const { status, delivery } = order;
@@ -21,7 +23,7 @@ export function DeliveryHelp({ order, description }: { order: Order; description
     return (
       <Text
         accessibilityLiveRegion="polite"
-        style={[s.strong, { textAlign: 'center', color: colors.green }]}
+        style={[s.strong, { textAlign: 'center', color: colors.greenText }]}
       >
         {notice}
       </Text>
@@ -38,8 +40,8 @@ export function DeliveryHelp({ order, description }: { order: Order; description
     return (
       <View accessibilityLiveRegion="polite" style={{ gap: 6, alignItems: 'center' }}>
         <View style={s.row}>
-          <CircleCheck size={17} color={colors.green} />
-          <Text style={[s.strong, { color: colors.green }]}>
+          <CircleCheck size={17} color={colors.greenText} />
+          <Text style={[s.strong, { color: colors.greenText }]}>
             {guest ? 'Host replied' : 'Reply sent'}
           </Text>
         </View>
