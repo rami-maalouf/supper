@@ -84,6 +84,8 @@ Find screenshots in `artifacts/rehearsal`, `artifacts/group`, `artifacts/recover
 
 The manual [EAS workflow](.eas/workflows/verify.yml) runs checks and exports web before building for iOS Simulator. To run it against a clean checkout, use `bunx eas-cli@28.5.0 workflow:run .eas/workflows/verify.yml --non-interactive`. The resulting simulator app still needs a reachable order service.
 
+For a coordinated group-order review, assign the [customer](.eas/qa-flows/customers.md), [kitchen](.eas/qa-flows/kitchen.md) and [courier](.eas/qa-flows/couriers.md) briefs to separate agents using the same server and run. Each brief defines its role, handoffs and evidence to capture. From this repository, run `./scripts/pr-evidence.ts` for a local `bun test` report tied to the current Git revision. The Markdown report is written to the operating system's temporary directory and records whether the worktree had changes.
+
 ## What the demo models
 
 The Bun service owns inventory, pricing in Canadian cents and order transitions. It checks version numbers on guest edits and on host checkout. A stale request cannot overwrite a later edit. The checkout transaction checks stock and readiness before creating one order. A repeat submission returns the original order. Only the assigned courier can finish the trip. Active clients check for changes every 1.3 seconds.
