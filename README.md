@@ -77,7 +77,7 @@ Keep `bun run table` running, then start Metro in a second terminal with `bunx e
 
 | Command | Role | Device |
 | --- | --- | --- |
-| `bash scripts/simulator.sh host` | Sam, group host | iPhone 17 |
+| `bash scripts/simulator.sh host` | Sam, group host | iPhone Duo |
 | `bash scripts/simulator.sh theo` | Theo, guest | iPhone Air |
 | `bash scripts/simulator.sh mina` | Mina, guest | iPhone 17 Pro Max |
 | `bash scripts/simulator.sh kitchen` | Stock and tickets | iPad (A16) |

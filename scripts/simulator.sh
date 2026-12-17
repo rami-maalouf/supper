@@ -4,7 +4,7 @@ umask 077
 cd "$(dirname "$0")/.."
 role=${1:-}
 case "$role" in
-  host) platform=ios; device='iPhone 17'; route='' ;;
+  host) platform=ios; device='iPhone Duo'; route='' ;;
   theo) platform=ios; device='iPhone Air'; route='' ;;
   mina) platform=ios; device='iPhone 17 Pro Max'; route='' ;;
   kitchen) platform=ios; device='iPad (A16)'; route='kitchen' ;;
