@@ -22,22 +22,38 @@ if ! curl -fsS --max-time 3 http://127.0.0.1:8097/status | grep -q 'packager-sta
 fi
 # eas writes session credentials relative to the working directory. isolate each device.
 project=$PWD
-work=$(mktemp -d "${TMPDIR:-/tmp}/supper-$role.XXXXXXXX")
+preview_args=(--no-public-link)
+duration=14
+if [[ -n "${SUPPER_WALL_DIR:-}" ]]; then
+  work="$SUPPER_WALL_DIR/$role"
+  mkdir "$work" || { echo "Check the existing $role session first." >&2; exit 1; }
+  echo "$$" > "$work/launcher.pid"
+  preview_args+=(--cors-origin http://127.0.0.1:4317)
+  duration=${SUPPER_WALL_MINUTES:-5}
+else
+  work=$(mktemp -d "${TMPDIR:-/tmp}/supper-$role.XXXXXXXX")
+fi
 eas_supper() { bunx eas-cli@28.5.0 "$@"; }
 tunnel=''
 cleanup() {
-  trap - EXIT INT TERM
+  # the terminal and the wall can both signal us. finish the remote stop before exiting.
+  trap '' INT TERM HUP
+  trap - EXIT
+  local keep=0
   if [[ -s "$work/.env.eas-simulator" ]]; then
     if ! eas_supper simulator:stop --json --non-interactive > /dev/null; then
       echo 'Check the session on expo.dev and stop it if it is still running.' >&2
+      if [[ -n "${SUPPER_WALL_DIR:-}" ]]; then keep=1; fi
+    else
+      echo "Stopped $role."
     fi
   fi
   if [[ -n "$tunnel" ]]; then kill -TERM "$tunnel" 2>/dev/null || true; fi
   cd "$project"
-  rm -rf -- "$work"
+  if [[ "$keep" = 0 ]]; then rm -rf -- "$work"; fi
 }
 trap cleanup EXIT
-trap 'exit 130' INT TERM
+trap 'exit 130' INT TERM HUP
 cp app.json package.json "$work/"
 ln -s "$project/node_modules" "$work/node_modules"
 ln -s "$project/assets" "$work/assets"
@@ -45,9 +61,9 @@ cd "$work"
 eas_supper simulator:availability --json > availability.json
 bun -e 'if (!(await Bun.file("availability.json").json()).available) throw Error("Simulator capacity unavailable")'
 eas_supper simulator:start --name "Supper $role" --platform "$platform" --device "$device" \
-  --type agent-device --expo-go --sdk-version 58.0.0 --no-public-link \
+  --type agent-device --expo-go --sdk-version 58.0.0 "${preview_args[@]}" \
   --egress local --egress-allow 127.0.0.1:8787 --egress-allow 127.0.0.1:8097 \
-  --max-duration-minutes 14 --max-idle-time-minutes 5 --json --non-interactive > session.json
+  --max-duration-minutes "$duration" --max-idle-time-minutes 5 --json --non-interactive > session.json
 bun -e 'console.log((await Bun.file("session.json").json()).deviceRunSessionUrl)'
 for attempt in {1..60}; do
   eas_supper simulator:get --json > state.json
