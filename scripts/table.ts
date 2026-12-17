@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { chromium, type FrameLocator, type Page } from 'playwright';
+import { mkdirSync } from 'node:fs';
 import { startServer } from '../server/http';
+import { colorScheme, shots } from './appearance';
 
+const out = shots('table');
+mkdirSync(out, { recursive: true });
 const wide = { width: 1440, height: 900 };
 const layouts = {
   3: ['Host', 'Kitchen', 'Courier'],
@@ -26,7 +30,7 @@ async function capture(page: Page, shot: string) {
       });
     }),
   );
-  await page.screenshot({ path: 'artifacts/table/' + shot + '.png', animations: 'disabled' });
+  await page.screenshot({ path: out + '/' + shot + '.png', animations: 'disabled' });
 }
 
 async function verifyRoles(page: Page, expected: string[]) {
@@ -159,7 +163,7 @@ const server = startServer({ webDir: process.env.SUPPER_WEB_DIR || 'dist', filen
 try {
   const browser = await chromium.launch();
   try {
-    const page = await browser.newPage({ viewport: wide });
+    const page = await browser.newPage({ viewport: wide, colorScheme });
     page.setDefaultTimeout(10_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));

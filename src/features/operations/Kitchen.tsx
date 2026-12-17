@@ -12,13 +12,13 @@ import { SegmentedControl } from '@expo/ui/community/segmented-control';
 import { ChevronRight, Store } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { menu, money, restaurant, type Order } from '../../domain/model';
-import { colors, feedback, fonts, shadows } from '../../ui/theme';
+import { feedback, fonts, themed, useColors, useScheme } from '../../ui/theme';
 import { Toggle } from '../../ui/toggle';
 import { photos } from '../../ui/photos';
 import { Tickets } from './Illustrations';
 import { Ticket, itemCount, ticketStatus } from './kitchen-ticket';
 import { pendingClaims } from './Refunds';
-import { History, s, time, type Props } from './shared';
+import { History, sharedStyles, time, useShared, type Props } from './shared';
 
 function Tabs({
   count,
@@ -29,6 +29,9 @@ function Tabs({
   stock: boolean;
   setStock: (value: boolean) => void;
 }) {
+  const scheme = useScheme();
+  const s = useShared();
+  const styles = useStyles();
   const labels = [count ? `Orders (${count})` : 'Orders', 'Menu'];
   if (process.env.EXPO_OS !== 'web') {
     return (
@@ -36,7 +39,7 @@ function Tabs({
         values={labels}
         selectedIndex={stock ? 1 : 0}
         onChange={({ nativeEvent }) => setStock(nativeEvent.selectedSegmentIndex === 1)}
-        appearance="light"
+        appearance={scheme}
         style={{ width: '100%' }}
       />
     );
@@ -71,6 +74,9 @@ const sections = [
 ];
 
 function Availability({ busy, state, send, wide }: Props & { wide: boolean }) {
+  const colors = useColors();
+  const s = useShared();
+  const styles = useStyles();
   return (
     <View style={{ gap: 18 }}>
       <View style={[{ gap: 20 }, wide && { flexDirection: 'row' }]}>
@@ -95,7 +101,7 @@ function Availability({ busy, state, send, wide }: Props & { wide: boolean }) {
                       <Text
                         style={[
                           s.body,
-                          !available && { color: colors.red, fontFamily: fonts.bold },
+                          !available && { color: colors.redText, fontFamily: fonts.bold },
                         ]}
                       >
                         {available ? money(item.price) : 'Sold out'}
@@ -134,13 +140,16 @@ function OrderList({
   selected: number;
   select: (selection: Selection) => void;
 }) {
+  const colors = useColors();
+  const s = useShared();
+  const styles = useStyles();
   if (!orders.length) return null;
   return (
     <View style={{ gap: 8 }}>
       <Text style={styles.section}>{recent ? 'Recent orders' : 'Active'}</Text>
       {orders.map((order) => {
         const current = selected === order.id;
-        const { label, color } = ticketStatus(order);
+        const { label, color } = ticketStatus(order, colors);
         return (
           <Pressable
             key={order.id}
@@ -165,7 +174,7 @@ function OrderList({
                 {itemCount(order)} · {time(order.createdAt)}
               </Text>
             </View>
-            <ChevronRight color={current ? colors.white : colors.muted} size={18} />
+            <ChevronRight color={current ? colors.onInk : colors.muted} size={18} />
           </Pressable>
         );
       })}
@@ -186,6 +195,8 @@ function Queue({
   wide: boolean;
   compact: boolean;
 }) {
+  const s = useShared();
+  const styles = useStyles();
   const [selection, select] = useState<Selection>();
   const { bottom } = useSafeAreaInsets();
   const paddingBottom = bottom + 28;
@@ -238,6 +249,9 @@ function Queue({
 }
 
 export function Kitchen(props: Props) {
+  const colors = useColors();
+  const s = useShared();
+  const styles = useStyles();
   const [stock, setStock] = useState(false);
   const { width, height, fontScale } = useWindowDimensions();
   const wide = width >= 740 && fontScale <= 1.3;
@@ -311,41 +325,50 @@ export function Kitchen(props: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.paper },
-  workspace: { width: '100%', maxWidth: 1120, alignSelf: 'center', flex: 1 },
-  toolbar: { gap: 16, paddingVertical: 18 },
-  tablet: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 20,
-  },
-  title: { fontSize: 34, fontFamily: fonts.black, letterSpacing: -1.35, color: colors.ink },
-  section: { ...s.smallTitle, fontSize: 18, marginLeft: 4 },
-  tabs: { flexDirection: 'row', borderRadius: 24, padding: 3, backgroundColor: colors.line },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 38, borderRadius: 22 },
-  selected: { backgroundColor: colors.surface, boxShadow: shadows.control },
-  split: { flexDirection: 'row', gap: 24, flex: 1 },
-  rail: { width: '31%', flexGrow: 0, flexShrink: 0 },
-  preview: {
-    ...s.row,
-    padding: 16,
-    gap: 6,
-    borderRadius: 20,
-  },
-  current: { backgroundColor: colors.ink },
-  inverse: { color: colors.white },
-  stock: { backgroundColor: colors.surface, borderRadius: 22, paddingHorizontal: 16 },
-  rule: { borderTopColor: colors.line, borderTopWidth: StyleSheet.hairlineWidth },
-  dish: { paddingVertical: 16 },
-  photo: { height: 54, width: 54, borderRadius: 14, backgroundColor: colors.line },
-  empty: {
-    flexGrow: 1,
-    paddingVertical: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  emptyTitle: { ...s.smallTitle, fontSize: 25, letterSpacing: -0.8, marginTop: 12 },
+const useStyles = themed((colors, shadows) => {
+  const s = sharedStyles(colors, shadows);
+  return StyleSheet.create({
+    page: { flex: 1, backgroundColor: colors.paper },
+    workspace: { width: '100%', maxWidth: 1120, alignSelf: 'center', flex: 1 },
+    toolbar: { gap: 16, paddingVertical: 18 },
+    tablet: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingVertical: 20,
+    },
+    title: { fontSize: 34, fontFamily: fonts.black, letterSpacing: -1.35, color: colors.ink },
+    section: { ...s.smallTitle, fontSize: 18, marginLeft: 4 },
+    tabs: { flexDirection: 'row', borderRadius: 24, padding: 3, backgroundColor: colors.line },
+    tab: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: 38,
+      borderRadius: 22,
+    },
+    selected: { backgroundColor: colors.raised, boxShadow: shadows.control },
+    split: { flexDirection: 'row', gap: 24, flex: 1 },
+    rail: { width: '31%', flexGrow: 0, flexShrink: 0 },
+    preview: {
+      ...s.row,
+      padding: 16,
+      gap: 6,
+      borderRadius: 20,
+    },
+    current: { backgroundColor: colors.ink },
+    inverse: { color: colors.onInk },
+    stock: { backgroundColor: colors.surface, borderRadius: 22, paddingHorizontal: 16 },
+    rule: { borderTopColor: colors.line, borderTopWidth: StyleSheet.hairlineWidth },
+    dish: { paddingVertical: 16 },
+    photo: { height: 54, width: 54, borderRadius: 14, backgroundColor: colors.line },
+    empty: {
+      flexGrow: 1,
+      paddingVertical: 32,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+    },
+    emptyTitle: { ...s.smallTitle, fontSize: 25, letterSpacing: -0.8, marginTop: 12 },
+  });
 });

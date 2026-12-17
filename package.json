@@ -14,6 +14,7 @@
     "export:web": "expo export --platform web",
     "preview": "SUPPER_WEB_DIR=dist bun server/index.ts",
     "rehearse": "bun run export:web && bun scripts/rehearse.ts && bun scripts/group.ts && bun scripts/recovery.ts && bun scripts/table.ts",
+    "rehearse:dark": "SUPPER_SCHEME=dark bun run rehearse",
     "record": "bun run export:web && RECORD=1 bun scripts/group.ts",
     "table": "bun run export:web && bun run preview"
   },
@@ -33,6 +34,7 @@
     "expo-router": "~58.1.1",
     "expo-secure-store": "~58.0.3",
     "expo-status-bar": "~58.0.5",
+    "expo-system-ui": "~58.0.7",
     "lucide-react-native": "^1.93.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",

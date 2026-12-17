@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync } from 'node:fs';
 import { chromium, type Browser, type Page } from 'playwright';
 import { startServer } from '../server/http';
+import { colorScheme, shots } from './appearance';
 
-const out = 'artifacts/rehearsal';
+const out = shots('rehearsal');
 const phone = { width: 390, height: 844 };
 const pageErrors: string[] = [];
 
@@ -54,6 +55,7 @@ async function rehearse(browser: Browser, origin: URL) {
     // a fresh context gives each actor their own browser storage and role session.
     const page = await browser.newPage({
       viewport,
+      colorScheme,
       locale: 'en-CA',
       timezoneId: 'America/Toronto',
     });

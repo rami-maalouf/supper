@@ -3,12 +3,15 @@ import { StyleSheet, Text, View } from 'react-native';
 import { CircleCheck, ReceiptText } from 'lucide-react-native';
 import { dish, money, type Order, type ShareLine } from '../../domain/model';
 import { Sheet } from '../../ui/sheet';
-import { Button, colors } from '../../ui/theme';
-import { s, type Props } from './shared';
+import { Button, themed, useColors } from '../../ui/theme';
+import { useShared, type Props } from './shared';
 
 type Claim = { orderId: number; name: string; line: ShareLine };
 
 function Review({ claim, busy, send }: Pick<Props, 'busy' | 'send'> & { claim: Claim }) {
+  const colors = useColors();
+  const s = useShared();
+  const styles = useStyles();
   const [confirm, setConfirm] = useState(false);
   const { orderId, name, line } = claim;
   const amount = money(line.amount);
@@ -17,7 +20,7 @@ function Review({ claim, busy, send }: Pick<Props, 'busy' | 'send'> & { claim: C
   return (
     <View style={styles.review}>
       <View style={[s.row, { gap: 8 }]}>
-        <ReceiptText size={20} color={colors.red} />
+        <ReceiptText size={20} color={colors.redText} />
         <Text style={[s.item, { flex: 1 }]}>{name}</Text>
         <Text style={s.item}>{amount}</Text>
       </View>
@@ -52,6 +55,9 @@ export function pendingClaims(order: Order) {
 }
 
 export function Refunds({ order, busy, send }: Pick<Props, 'busy' | 'send'> & { order: Order }) {
+  const colors = useColors();
+  const s = useShared();
+  const styles = useStyles();
   return (
     <>
       {pendingClaims(order).map((claim) => (
@@ -66,8 +72,8 @@ export function Refunds({ order, busy, send }: Pick<Props, 'busy' | 'send'> & { 
         ?.filter((share) => share.refunded > 0)
         .map((share) => (
           <View style={[s.row, styles.credit]} key={share.name}>
-            <CircleCheck size={20} color={colors.green} />
-            <Text style={[s.label, { flex: 1, color: colors.green }]}>
+            <CircleCheck size={20} color={colors.greenText} />
+            <Text style={[s.label, { flex: 1, color: colors.greenText }]}>
               {share.name} · {money(share.refunded)} refunded
             </Text>
           </View>
@@ -76,7 +82,9 @@ export function Refunds({ order, busy, send }: Pick<Props, 'busy' | 'send'> & { 
   );
 }
 
-const styles = StyleSheet.create({
-  review: { padding: 16, backgroundColor: colors.tint, gap: 12, borderRadius: 18 },
-  credit: { padding: 12, backgroundColor: colors.sage, borderRadius: 16 },
-});
+const useStyles = themed((colors) =>
+  StyleSheet.create({
+    review: { padding: 16, backgroundColor: colors.tint, gap: 12, borderRadius: 18 },
+    credit: { padding: 12, backgroundColor: colors.sage, borderRadius: 16 },
+  }),
+);

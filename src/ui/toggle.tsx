@@ -1,6 +1,6 @@
 import { Host, Switch } from '@expo/ui';
 import { Switch as WebSwitch } from 'react-native';
-import { colors } from './theme';
+import { useColors, useScheme } from './theme';
 
 type Props = {
   value: boolean;
@@ -10,11 +10,15 @@ type Props = {
 };
 
 export function Toggle({ accessibilityLabel, ...props }: Props) {
+  const colors = useColors();
+  const scheme = useScheme();
   if (process.env.EXPO_OS === 'web') {
+    // react-native-web tints the active thumb teal by default. react-native's types omit the prop.
+    const thumb = { thumbColor: colors.white, activeThumbColor: colors.white };
     return (
       <WebSwitch
         style={{ width: 48, height: 30 }}
-        thumbColor={colors.white}
+        {...thumb}
         {...props}
         accessibilityLabel={accessibilityLabel}
         trackColor={{ true: colors.green, false: colors.line }}
@@ -24,7 +28,7 @@ export function Toggle({ accessibilityLabel, ...props }: Props) {
   return (
     <Host
       matchContents
-      colorScheme="light"
+      colorScheme={scheme}
       seedColor={colors.green}
       accessibilityLabel={accessibilityLabel}
     >

@@ -13,7 +13,7 @@ import {
 } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Sheet } from './sheet';
-import { colors as c, fonts, feedback, hit, shadows } from './theme';
+import { fonts, feedback, hit, themed, useColors } from './theme';
 import type { Role } from '../domain/model';
 
 const roles = {
@@ -43,6 +43,8 @@ export function backToMenu() {
 }
 
 function RoleButton({ role, overlay }: { role: Role; overlay: boolean }) {
+  const c = useColors();
+  const styles = useStyles();
   const [open, setOpen] = useState(false);
   const { width } = useWindowDimensions();
   const table =
@@ -88,13 +90,13 @@ function RoleButton({ role, overlay }: { role: Role; overlay: boolean }) {
               style={({ pressed }) => [styles.row, pressed && styles.pressed]}
             >
               <View style={[styles.circle, key === role && { backgroundColor: c.tint }]}>
-                <r.Icon size={21} color={key === role ? c.red : c.ink} />
+                <r.Icon size={21} color={key === role ? c.redText : c.ink} />
               </View>
               <View style={{ flex: 1, gap: 3 }}>
                 <Text style={styles.title}>{r.label}</Text>
                 <Text style={styles.hint}>{r.hint}</Text>
               </View>
-              {key === role ? <Check color={c.red} size={21} strokeWidth={2.5} /> : null}
+              {key === role ? <Check color={c.redText} size={21} strokeWidth={2.5} /> : null}
             </Pressable>
           ))}
         </Sheet>
@@ -112,6 +114,8 @@ export function Header({
   title?: string;
   progress?: Animated.AnimatedInterpolation<number>;
 }) {
+  const c = useColors();
+  const styles = useStyles();
   const { top } = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const overlay = !!progress;
@@ -191,41 +195,49 @@ export function Header({
 }
 
 export const barHeight = 60;
-const styles = StyleSheet.create({
-  bar: { backgroundColor: c.paper, zIndex: 2 },
-  overlay: { position: 'absolute', left: 0, top: 0, right: 0, backgroundColor: 'transparent' },
-  inner: {
-    minHeight: barHeight,
-    width: '100%',
-    maxWidth: 1120,
-    paddingHorizontal: 18,
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  wordmark: { flex: 1, justifyContent: 'center', paddingLeft: 2 },
-  brand: { fontFamily: fonts.logo, fontSize: 34, letterSpacing: -2, color: c.red, paddingRight: 5 },
-  redBrand: { position: 'absolute', left: 2 },
-  circle: {
-    width: 40,
-    height: 40,
-    borderRadius: 24,
-    backgroundColor: c.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    boxShadow: shadows.paper,
-  },
-  floating: { backgroundColor: c.glass, boxShadow: shadows.control },
-  role: { width: 'auto', flexDirection: 'row', gap: 6, paddingHorizontal: 13 },
-  roleLabel: { fontFamily: fonts.bold, fontSize: 14, color: c.ink, letterSpacing: -0.2 },
-  row: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 14 },
-  pressed: { opacity: 0.68 },
-  title: { fontFamily: fonts.bold, fontSize: 18, letterSpacing: -0.5, color: c.ink },
-  hint: { fontSize: 14, fontFamily: fonts.regular, color: c.muted },
-  scrolled: {
-    backgroundColor: c.surface,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: c.line,
-  },
-});
+const useStyles = themed((c, shadows) =>
+  StyleSheet.create({
+    bar: { backgroundColor: c.paper, zIndex: 2 },
+    overlay: { position: 'absolute', left: 0, top: 0, right: 0, backgroundColor: 'transparent' },
+    inner: {
+      minHeight: barHeight,
+      width: '100%',
+      maxWidth: 1120,
+      paddingHorizontal: 18,
+      alignSelf: 'center',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+    },
+    wordmark: { flex: 1, justifyContent: 'center', paddingLeft: 2 },
+    brand: {
+      fontFamily: fonts.logo,
+      fontSize: 34,
+      letterSpacing: -2,
+      color: c.redText,
+      paddingRight: 5,
+    },
+    redBrand: { position: 'absolute', left: 2 },
+    circle: {
+      width: 40,
+      height: 40,
+      borderRadius: 24,
+      backgroundColor: c.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
+      boxShadow: shadows.paper,
+    },
+    floating: { backgroundColor: c.glass, boxShadow: shadows.control },
+    role: { width: 'auto', flexDirection: 'row', gap: 6, paddingHorizontal: 13 },
+    roleLabel: { fontFamily: fonts.bold, fontSize: 14, color: c.ink, letterSpacing: -0.2 },
+    row: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 14 },
+    pressed: { opacity: 0.68 },
+    title: { fontFamily: fonts.bold, fontSize: 18, letterSpacing: -0.5, color: c.ink },
+    hint: { fontSize: 14, fontFamily: fonts.regular, color: c.muted },
+    scrolled: {
+      backgroundColor: c.surface,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderColor: c.line,
+    },
+  }),
+);

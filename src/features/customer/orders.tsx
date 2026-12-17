@@ -14,14 +14,14 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Order, type Status, dish, restaurant, money } from '../../domain/model';
 import { useSession } from '../../data/session';
-import { colors as c, fonts as f, Button, feedback } from '../../ui/theme';
+import { fonts as f, Button, feedback, themed, useColors } from '../../ui/theme';
 import { backToMenu } from '../../ui/navigation';
-import { Receipt, s } from './common';
+import { Receipt, useCommon } from './common';
 import { Sheet } from '../../ui/sheet';
 import { DeliveryHelp } from './DeliveryHelp';
 import { Payment } from './Payment';
 import { PizzaBox } from './pizza-box';
-import { ReceiptRow, ItemRow, r } from './receipt-row';
+import { ReceiptRow, ItemRow, useReceipt } from './receipt-row';
 
 export const labels: Record<Status, string> = {
   placed: 'Order received',
@@ -46,6 +46,8 @@ const stages = [ReceiptText, ChefHat, ShoppingBag, Bike, House];
 const step = { placed: 0, preparing: 1, ready: 2, claimed: 2, pickedUp: 3, delivered: 4 };
 
 function Timeline({ status }: { status: Exclude<Status, 'cancelled'> }) {
+  const c = useColors();
+  const styles = useStyles();
   const current = step[status];
   const tone = status === 'delivered' ? c.green : c.red;
   return (
@@ -78,6 +80,8 @@ function Timeline({ status }: { status: Exclude<Status, 'cancelled'> }) {
 }
 
 function Tracker({ order }: { order: Order }) {
+  const r = useReceipt();
+  const styles = useStyles();
   const { status, delivery } = order;
   const paused = !!delivery?.issue;
   const { height, width } = useWindowDimensions();
@@ -101,6 +105,10 @@ function Tracker({ order }: { order: Order }) {
 }
 
 function OrderInfo({ order }: { order: Order }) {
+  const c = useColors();
+  const s = useCommon();
+  const r = useReceipt();
+  const styles = useStyles();
   const [show, setShow] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const { busy, send, message } = useSession();
@@ -195,6 +203,8 @@ function OrderInfo({ order }: { order: Order }) {
 }
 
 function Purchase({ order, history }: { order: Order; history: boolean }) {
+  const c = useColors();
+  const r = useReceipt();
   const [expanded, setExpanded] = useState(false);
   const share = order.shares?.[0];
   const previous = history && (order.status === 'cancelled' || order.status === 'delivered');
@@ -254,6 +264,9 @@ function Purchase({ order, history }: { order: Order; history: boolean }) {
 }
 
 export function Orders() {
+  const c = useColors();
+  const s = useCommon();
+  const styles = useStyles();
   const {
     state: { orders },
   } = useSession();
@@ -284,39 +297,41 @@ export function Orders() {
   );
 }
 
-const styles = StyleSheet.create({
-  layout: {
-    alignSelf: 'center',
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    gap: 18,
-    width: '100%',
-    maxWidth: 540,
-  },
-  tracker: { alignItems: 'center', paddingVertical: 20, gap: 6 },
-  heading: {
-    fontFamily: f.black,
-    color: c.ink,
-    letterSpacing: -1.15,
-    fontSize: 29,
-    textAlign: 'center',
-  },
-  caption: { textAlign: 'center' },
-  track: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    width: '100%',
-    maxWidth: 310,
-    marginTop: 13,
-    gap: 4,
-  },
-  connector: { height: 3, borderRadius: 3, flex: 1 },
-  marker: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cancel: { minHeight: 52, alignItems: 'center', justifyContent: 'center' },
-});
+const useStyles = themed((c) =>
+  StyleSheet.create({
+    layout: {
+      alignSelf: 'center',
+      paddingHorizontal: 16,
+      paddingTop: 12,
+      gap: 18,
+      width: '100%',
+      maxWidth: 540,
+    },
+    tracker: { alignItems: 'center', paddingVertical: 20, gap: 6 },
+    heading: {
+      fontFamily: f.black,
+      color: c.ink,
+      letterSpacing: -1.15,
+      fontSize: 29,
+      textAlign: 'center',
+    },
+    caption: { textAlign: 'center' },
+    track: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      width: '100%',
+      maxWidth: 310,
+      marginTop: 13,
+      gap: 4,
+    },
+    connector: { height: 3, borderRadius: 3, flex: 1 },
+    marker: {
+      width: 30,
+      height: 30,
+      borderRadius: 15,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    cancel: { minHeight: 52, alignItems: 'center', justifyContent: 'center' },
+  }),
+);
