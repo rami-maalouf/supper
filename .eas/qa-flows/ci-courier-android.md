@@ -1,0 +1,21 @@
+# CI lane: Cross-platform PR verification & courier paused delivery (Android Pixel 9)
+
+This lane runs inside an **Expo Agent Session** on an Android Pixel 9 emulator. The customer group order, kitchen prep, Courier 1 pickup release, and Host (Sam) `Meet outside` reply are **scripted HTTP API counterparts** (`bun scripts/agent/seed-lane.ts seed courier-android` + background `bun scripts/agent/seed-lane.ts watch`) running in your sandbox. Explicitly label those scripted actions in `result.json`.
+
+## Steps
+
+1. In the sandbox, inspect `git diff origin/main...HEAD` (or `git show HEAD`) alongside the PR title/description so you know what changed. Seed the fixture (`SUPPER_API_URL=<api_url> bun scripts/agent/seed-lane.ts seed courier-android`) and start `SUPPER_API_URL=<api_url> bun scripts/agent/seed-lane.ts watch` in the background. Note the seeded order ID from `agent-output/seeded-fixture.md`.
+2. On Frankie's Customer menu on Android, verify the PR's visible changes (for example adaptive theme contrast, layout, sheets, or native controls) render cleanly on Android with no clipped text or broken surfaces. Take a screenshot.
+3. Switch to the Courier role (`Switch role` → `Courier`). Confirm the seeded reassigned pickup offer appears with `Another courier released this pickup. It's available again.`. Take a screenshot.
+4. Tap `Accept delivery`, then `Confirm pickup`. Verify the route map and pickup details render cleanly on Android.
+5. Tap `Report a problem` → `No building access`. Confirm `Delivery paused` appears and `Mark delivered` is NOT shown while paused. Wait a few seconds for the scripted HTTP Host (Sam) watcher to reply `Meet outside`, then confirm `Customer replied` and `Meet the customer outside the building.` appear. Take a screenshot.
+6. Tap `Retry delivery`, then `Mark delivered` → `Confirm delivery`. Confirm `Delivery complete` renders cleanly on Android. Take a screenshot.
+
+## Out of scope
+
+- Do not report or refund missing items in this lane.
+- Do not modify any project source files.
+
+## Pass condition
+
+The PR's visible changes hold up on Android without regressions, the seeded reassigned pickup pauses on `No building access`, the scripted host `Meet outside` reply unlocks retry, and delivery completes cleanly.

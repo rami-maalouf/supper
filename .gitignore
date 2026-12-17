@@ -8,6 +8,7 @@ ios/
 android/
 coverage/
 artifacts/
+agent-output/
 *.log
 *.tsbuildinfo
 .DS_Store

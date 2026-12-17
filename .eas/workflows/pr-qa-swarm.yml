@@ -1,0 +1,344 @@
+name: PR QA Swarm
+
+on:
+  pull_request:
+    branches: ['main']
+    types: ['opened', 'reopened', 'synchronize', 'ready_for_review']
+    if: ${{ !github.event.pull_request.draft && github.event.pull_request.head.repo.id == github.event.pull_request.base.repo.id }}
+    paths:
+      - '**/*'
+      - '!**/*.md'
+      - '!docs/**'
+  pull_request_labeled:
+    labels: ['qa-swarm']
+    if: ${{ !github.event.pull_request.draft && github.event.pull_request.head.repo.id == github.event.pull_request.base.repo.id }}
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: targeted (1 diff-aware iOS lane) or full (all 4 iOS + iPad + Android lanes)
+        type: choice
+        options: ['targeted', 'full']
+        default: 'full'
+      pr_number:
+        description: Optional PR number to update on manual runs
+        type: string
+        default: ''
+
+# One active run per PR/ref prevents duplicate runs when opened + labeled fire together.
+concurrency:
+  group: pr-qa-swarm-${{ github.event.pull_request.number || inputs.pr_number || github.ref }}
+  cancel_in_progress: true
+
+jobs:
+  checks:
+    name: 1. Fast checks & swarm plan
+    environment: preview
+    env:
+      EVENT_LABEL: ${{ github.label }}
+      INPUT_MODE: ${{ inputs.mode }}
+      INPUT_PR_NUMBER: ${{ inputs.pr_number }}
+      PR_NUMBER_EVENT: ${{ github.event.pull_request.number }}
+      PR_LABELS_JSON: ${{ toJSON(github.event.pull_request.labels) }}
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      run_android: ${{ steps.plan.outputs.run_android }}
+      api_url: ${{ steps.plan.outputs.api_url }}
+      preview_reachable: ${{ steps.plan.outputs.preview_reachable }}
+      commit_sha: ${{ steps.plan.outputs.commit_sha }}
+      commit_short: ${{ steps.plan.outputs.commit_short }}
+      pr_number: ${{ steps.plan.outputs.pr_number }}
+      run_started_at: ${{ steps.plan.outputs.run_started_at }}
+    steps:
+      - uses: eas/checkout
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Typecheck, lint, and unit/fixture tests
+        run: bun run check
+      - name: Export web bundle
+        run: bun run export:web
+      - id: plan
+        name: Plan swarm mode & verify test backend
+        run: bash .eas/agents/plan-swarm.sh
+
+  fingerprint:
+    name: 2. Fingerprint native code
+    type: fingerprint
+    needs: [checks]
+    environment: preview
+
+  get_ios_build:
+    name: 3a. Find iOS simulator build
+    type: get-build
+    needs: [fingerprint]
+    params:
+      platform: ios
+      profile: simulator
+      simulator: true
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+      wait_for_in_progress: true
+
+  build_ios:
+    name: 4a. Build iOS simulator (native changed)
+    type: build
+    needs: [get_ios_build]
+    if: ${{ !needs.get_ios_build.outputs.build_id }}
+    params:
+      platform: ios
+      profile: simulator
+      message: Supper PR QA Swarm
+
+  repack_ios:
+    name: 4a. Repack iOS with PR JS
+    type: repack
+    needs: [get_ios_build]
+    if: ${{ needs.get_ios_build.outputs.build_id }}
+    params:
+      build_id: ${{ needs.get_ios_build.outputs.build_id }}
+      profile: simulator
+      message: Supper PR QA Swarm
+
+  get_android_build:
+    name: 3b. Find Android APK build
+    type: get-build
+    needs: [checks, fingerprint]
+    if: ${{ needs.checks.outputs.run_android == 'true' }}
+    params:
+      platform: android
+      profile: simulator
+      fingerprint_hash: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
+      wait_for_in_progress: true
+
+  build_android:
+    name: 4b. Build Android APK (native changed)
+    type: build
+    needs: [get_android_build]
+    if: ${{ !needs.get_android_build.outputs.build_id }}
+    params:
+      platform: android
+      profile: simulator
+      message: Supper PR QA Swarm
+
+  repack_android:
+    name: 4b. Repack Android with PR JS
+    type: repack
+    needs: [get_android_build]
+    if: ${{ needs.get_android_build.outputs.build_id }}
+    params:
+      build_id: ${{ needs.get_android_build.outputs.build_id }}
+      profile: simulator
+      message: Supper PR QA Swarm
+
+  lane_ios_diff:
+    name: 5a. Agent · iOS iPhone · Diff-aware PR check
+    type: agent
+    needs: [checks, get_ios_build]
+    after: [build_ios, repack_ios]
+    params:
+      agent_kind: claude-code
+      max_duration_minutes: 15
+      limits:
+        builds: 0
+        simulator_minutes: 14
+        sandbox_minutes: 15
+        concurrent_sandboxes: 1
+      prompt: |
+        Project: @${{ account.name }}/${{ app.slug }} (app ID ${{ app.id }}).
+        PR #${{ needs.checks.outputs.pr_number || 'manual' }} at commit ${{ needs.checks.outputs.commit_sha }}.
+        Title: ${{ github.event.pull_request.title || 'Manual QA run' }}
+        Description: ${{ github.event.pull_request.body || '(none)' }}
+        iOS simulator build ID: ${{ after.build_ios.outputs.build_id || after.repack_ios.outputs.build_id }}
+        Device: iPhone 17 (platform: ios)
+        Supper test API URL: ${{ needs.checks.outputs.api_url }}
+
+        Create one Linux sandbox from git ref ${{ needs.checks.outputs.commit_sha }}, install bun if missing, and run `bun install --frozen-lockfile`.
+        Read `.eas/agents/check-pr.md` and `.eas/agents/app-facts.md` in the sandbox and follow every step exactly.
+        Upload `result.json` with artifact name `result`, then stop the simulator and the sandbox.
+
+  lane_android_diff:
+    name: 5b. Agent · Android Pixel 9 · PR parity & courier
+    type: agent
+    needs: [checks, get_android_build]
+    after: [build_android, repack_android]
+    if: ${{ needs.checks.outputs.run_android == 'true' }}
+    params:
+      agent_kind: claude-code
+      max_duration_minutes: 15
+      limits:
+        builds: 0
+        simulator_minutes: 14
+        sandbox_minutes: 15
+        concurrent_sandboxes: 1
+      prompt: |
+        Project: @${{ account.name }}/${{ app.slug }} (app ID ${{ app.id }}).
+        PR #${{ needs.checks.outputs.pr_number || 'manual' }} at commit ${{ needs.checks.outputs.commit_sha }}.
+        Title: ${{ github.event.pull_request.title || 'Manual QA run' }}
+        Description: ${{ github.event.pull_request.body || '(none)' }}
+        Android APK build ID: ${{ after.build_android.outputs.build_id || after.repack_android.outputs.build_id }}
+        Device: pixel_9 (platform: android)
+        Fixture: courier-android
+        Flow file: .eas/qa-flows/ci-courier-android.md
+        Supper test API URL: ${{ needs.checks.outputs.api_url }}
+
+        Create one Linux sandbox from git ref ${{ needs.checks.outputs.commit_sha }}, install bun if missing, and run `bun install --frozen-lockfile`.
+        Read `.eas/agents/qa-lane.md`, `.eas/agents/app-facts.md`, and `.eas/qa-flows/ci-courier-android.md` in the sandbox and follow every step exactly.
+        Upload `result.json` with artifact name `result`, then stop the simulator and the sandbox.
+
+  lane_ios_kitchen_ipad:
+    name: 5c. Agent · iOS iPad · Kitchen queue & refund
+    type: agent
+    needs: [checks, get_ios_build]
+    after: [build_ios, repack_ios]
+    if: ${{ needs.checks.outputs.mode == 'full' }}
+    params:
+      agent_kind: claude-code
+      max_duration_minutes: 15
+      limits:
+        builds: 0
+        simulator_minutes: 14
+        sandbox_minutes: 15
+        concurrent_sandboxes: 1
+      prompt: |
+        Project: @${{ account.name }}/${{ app.slug }} (app ID ${{ app.id }}).
+        PR #${{ needs.checks.outputs.pr_number || 'manual' }} at commit ${{ needs.checks.outputs.commit_sha }}.
+        iOS simulator build ID: ${{ after.build_ios.outputs.build_id || after.repack_ios.outputs.build_id }}
+        Device: iPad (A16) (platform: ios)
+        Fixture: kitchen-ipad
+        Flow file: .eas/qa-flows/ci-kitchen-ipad.md
+        Supper test API URL: ${{ needs.checks.outputs.api_url }}
+
+        Create one Linux sandbox from git ref ${{ needs.checks.outputs.commit_sha }}, install bun if missing, and run `bun install --frozen-lockfile`.
+        Read `.eas/agents/qa-lane.md`, `.eas/agents/app-facts.md`, and `.eas/qa-flows/ci-kitchen-ipad.md` in the sandbox and follow every step exactly.
+        Upload `result.json` with artifact name `result`, then stop the simulator and the sandbox.
+
+  lane_ios_customer_refund:
+    name: 5d. Agent · iOS iPhone · Split-bill refund
+    type: agent
+    needs: [checks, get_ios_build]
+    after: [build_ios, repack_ios]
+    if: ${{ needs.checks.outputs.mode == 'full' }}
+    params:
+      agent_kind: claude-code
+      max_duration_minutes: 15
+      limits:
+        builds: 0
+        simulator_minutes: 14
+        sandbox_minutes: 15
+        concurrent_sandboxes: 1
+      prompt: |
+        Project: @${{ account.name }}/${{ app.slug }} (app ID ${{ app.id }}).
+        PR #${{ needs.checks.outputs.pr_number || 'manual' }} at commit ${{ needs.checks.outputs.commit_sha }}.
+        iOS simulator build ID: ${{ after.build_ios.outputs.build_id || after.repack_ios.outputs.build_id }}
+        Device: iPhone 17 (platform: ios)
+        Fixture: customer-refund
+        Flow file: .eas/qa-flows/ci-customer-refund.md
+        Supper test API URL: ${{ needs.checks.outputs.api_url }}
+
+        Create one Linux sandbox from git ref ${{ needs.checks.outputs.commit_sha }}, install bun if missing, and run `bun install --frozen-lockfile`.
+        Read `.eas/agents/qa-lane.md`, `.eas/agents/app-facts.md`, and `.eas/qa-flows/ci-customer-refund.md` in the sandbox and follow every step exactly.
+        Upload `result.json` with artifact name `result`, then stop the simulator and the sandbox.
+
+  summarize:
+    name: 6. Collect evidence & build PR report
+    needs: [checks]
+    after:
+      - build_ios
+      - repack_ios
+      - build_android
+      - repack_android
+      - lane_ios_diff
+      - lane_android_diff
+      - lane_ios_kitchen_ipad
+      - lane_ios_customer_refund
+    environment: preview
+    permissions:
+      account:
+        role: developer
+    env:
+      SWARM_MODE: ${{ needs.checks.outputs.mode }}
+      COMMIT_SHA: ${{ needs.checks.outputs.commit_sha }}
+      COMMIT_SHORT: ${{ needs.checks.outputs.commit_short }}
+      PR_NUMBER: ${{ needs.checks.outputs.pr_number }}
+      PREVIEW_REACHABLE: ${{ needs.checks.outputs.preview_reachable }}
+      RUN_STARTED_AT: ${{ needs.checks.outputs.run_started_at }}
+      WORKFLOW_URL: ${{ workflow.url }}
+      ACCOUNT_NAME: ${{ account.name }}
+      APP_SLUG: ${{ app.slug }}
+      GITHUB_EVENT_NAME: ${{ github.event_name }}
+      IOS_BUILD_ID: ${{ after.build_ios.outputs.build_id || after.repack_ios.outputs.build_id }}
+      ANDROID_BUILD_ID: ${{ after.build_android.outputs.build_id || after.repack_android.outputs.build_id }}
+      L1_STATUS: ${{ after.lane_ios_diff.status }}
+      L1_AGENT_RUN_ID: ${{ after.lane_ios_diff.outputs.agent_run_id }}
+      L2_STATUS: ${{ after.lane_android_diff.status }}
+      L2_AGENT_RUN_ID: ${{ after.lane_android_diff.outputs.agent_run_id }}
+      L3_STATUS: ${{ after.lane_ios_kitchen_ipad.status }}
+      L3_AGENT_RUN_ID: ${{ after.lane_ios_kitchen_ipad.outputs.agent_run_id }}
+      L4_STATUS: ${{ after.lane_ios_customer_refund.status }}
+      L4_AGENT_RUN_ID: ${{ after.lane_ios_customer_refund.outputs.agent_run_id }}
+    outputs:
+      all_passed: ${{ steps.report.outputs.all_passed }}
+      headline: ${{ steps.report.outputs.headline }}
+      comment_md: ${{ steps.report.outputs.comment_md }}
+    steps:
+      - uses: eas/checkout
+      - uses: eas/download_sandbox_artifact
+        id: l1
+        if: ${{ after.lane_ios_diff.status == 'success' && after.lane_ios_diff.outputs.agent_run_id }}
+        with:
+          agent_run_id: ${{ after.lane_ios_diff.outputs.agent_run_id }}
+          name: result
+      - uses: eas/download_sandbox_artifact
+        id: l2
+        if: ${{ after.lane_android_diff.status == 'success' && after.lane_android_diff.outputs.agent_run_id }}
+        with:
+          agent_run_id: ${{ after.lane_android_diff.outputs.agent_run_id }}
+          name: result
+      - uses: eas/download_sandbox_artifact
+        id: l3
+        if: ${{ after.lane_ios_kitchen_ipad.status == 'success' && after.lane_ios_kitchen_ipad.outputs.agent_run_id }}
+        with:
+          agent_run_id: ${{ after.lane_ios_kitchen_ipad.outputs.agent_run_id }}
+          name: result
+      - uses: eas/download_sandbox_artifact
+        id: l4
+        if: ${{ after.lane_ios_customer_refund.status == 'success' && after.lane_ios_customer_refund.outputs.agent_run_id }}
+        with:
+          agent_run_id: ${{ after.lane_ios_customer_refund.outputs.agent_run_id }}
+          name: result
+      - id: report
+        name: Collect session evidence & build report
+        env:
+          L1_RESULT_PATH: ${{ steps.l1.outputs.artifact_path }}
+          L2_RESULT_PATH: ${{ steps.l2.outputs.artifact_path }}
+          L3_RESULT_PATH: ${{ steps.l3.outputs.artifact_path }}
+          L4_RESULT_PATH: ${{ steps.l4.outputs.artifact_path }}
+        run: node .eas/agents/collect-and-summarize.mjs
+      - uses: eas/upload_artifact
+        if: ${{ always() }}
+        with:
+          type: other
+          name: supper-pr-qa-evidence
+          path: agent-output/**/*
+
+  comment:
+    name: 7. Update PR comment
+    type: github-comment
+    needs: [summarize]
+    if: ${{ github.event_name == 'pull_request' }}
+    params:
+      payload: ${{ needs.summarize.outputs.comment_md }}
+
+  report:
+    name: 7. Workflow verification report
+    type: doc
+    needs: [summarize]
+    params:
+      md: ${{ needs.summarize.outputs.comment_md }}
+
+  gate:
+    name: 8. Enforce QA verdict
+    needs: [summarize]
+    if: ${{ needs.summarize.outputs.all_passed != 'true' }}
+    steps:
+      - run: |
+          echo "One or more QA lanes failed or were blocked. See the PR comment and preserved evidence."
+          exit 1
