@@ -5,9 +5,12 @@ cd "$(dirname "$0")/.."
 role=${1:-}
 case "$role" in
   host) platform=ios; device='iPhone 17'; route='' ;;
+  theo) platform=ios; device='iPhone Air'; route='' ;;
+  mina) platform=ios; device='iPhone 17 Pro Max'; route='' ;;
   kitchen) platform=ios; device='iPad (A16)'; route='kitchen' ;;
+  first-courier) platform=ios; device='iPhone 17 Pro'; route='courier' ;;
   courier) platform=android; device='pixel_9'; route='courier' ;;
-  *) echo 'usage: bash scripts/simulator.sh host|kitchen|courier' >&2; exit 2 ;;
+  *) echo 'usage: bash scripts/simulator.sh host|theo|mina|kitchen|first-courier|courier' >&2; exit 2 ;;
 esac
 if ! curl -fsS --max-time 3 http://127.0.0.1:8787/health | grep -q '"ok":true'; then
   echo 'Start Supper with bun run table first.' >&2

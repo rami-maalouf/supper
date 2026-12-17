@@ -61,11 +61,18 @@ Keep `bun run table` running, then start Metro in a second terminal with `bunx e
 
 | Command | Role | Device |
 | --- | --- | --- |
-| `bash scripts/simulator.sh host` | Group host | iPhone 17 |
+| `bash scripts/simulator.sh host` | Sam, group host | iPhone 17 |
+| `bash scripts/simulator.sh theo` | Theo, guest | iPhone Air |
+| `bash scripts/simulator.sh mina` | Mina, guest | iPhone 17 Pro Max |
 | `bash scripts/simulator.sh kitchen` | Stock and tickets | iPad (A16) |
-| `bash scripts/simulator.sh courier` | Pickup and delivery | Pixel 9 |
+| `bash scripts/simulator.sh first-courier` | First courier, releases the pickup | iPhone 17 Pro |
+| `bash scripts/simulator.sh courier` | Second courier, completes delivery | Pixel 9 |
 
-Open each printed Expo session link. If prompted, allow Expo Go to open the project. Use the two guest frames on the local service table to join the iPhone's group. You can start another host session as a guest instead.
+Open each printed Expo session link. If prompted, allow Expo Go to open the project. If a kitchen or courier lands on the menu, use **Switch role** to select the right screen.
+
+For the [six-device order](#split-the-bill-and-refund-a-missing-pizza), start each role once. Have Sam turn on **Split by item** before inviting Theo and Mina. They join with Sam's code. After both guests approve, turn off Margherita under **Kitchen** > **Menu**. Check that Sam can no longer submit the order. Restore Margherita before checkout. Have the first courier accept and release the pickup before the courier on Android takes it.
+
+For a smaller run, start only `host`, `kitchen`, and `courier`. Use the two guest frames in the local table and skip the courier change.
 
 Each launcher uses its own temporary directory for EAS credentials. Local egress allows Metro on port 8097 and the order service on port 8787. Both platforms open Metro on 127.0.0.1. Android reaches the API at 10.0.2.2. Press Ctrl+C in each device terminal when done. Each session has a five-minute idle timeout and a 14-minute maximum. Confirm the sessions have stopped on Expo, especially after a network failure.
 
