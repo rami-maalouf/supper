@@ -34,11 +34,11 @@ jobs:
     name: 1. Fast checks & swarm plan
     environment: preview
     env:
-      EVENT_LABEL: ${{ github.label }}
-      INPUT_MODE: ${{ inputs.mode }}
-      INPUT_PR_NUMBER: ${{ inputs.pr_number }}
-      PR_NUMBER_EVENT: ${{ github.event.pull_request.number }}
-      PR_LABELS_JSON: ${{ toJSON(github.event.pull_request.labels) }}
+      EVENT_LABEL: ${{ github.label || '' }}
+      INPUT_MODE: ${{ inputs.mode || '' }}
+      INPUT_PR_NUMBER: ${{ inputs.pr_number || '' }}
+      PR_NUMBER_EVENT: ${{ github.event.pull_request.number || '' }}
+      PR_LABELS_JSON: ${{ toJSON(github.event.pull_request.labels || '') }}
     outputs:
       mode: ${{ steps.plan.outputs.mode }}
       run_android: ${{ steps.plan.outputs.run_android }}
@@ -254,26 +254,26 @@ jobs:
       account:
         role: developer
     env:
-      SWARM_MODE: ${{ needs.checks.outputs.mode }}
-      COMMIT_SHA: ${{ needs.checks.outputs.commit_sha }}
-      COMMIT_SHORT: ${{ needs.checks.outputs.commit_short }}
-      PR_NUMBER: ${{ needs.checks.outputs.pr_number }}
-      PREVIEW_REACHABLE: ${{ needs.checks.outputs.preview_reachable }}
-      RUN_STARTED_AT: ${{ needs.checks.outputs.run_started_at }}
-      WORKFLOW_URL: ${{ workflow.url }}
-      ACCOUNT_NAME: ${{ account.name }}
-      APP_SLUG: ${{ app.slug }}
-      GITHUB_EVENT_NAME: ${{ github.event_name }}
-      IOS_BUILD_ID: ${{ after.build_ios.outputs.build_id || after.repack_ios.outputs.build_id }}
-      ANDROID_BUILD_ID: ${{ after.build_android.outputs.build_id || after.repack_android.outputs.build_id }}
-      L1_STATUS: ${{ after.lane_ios_diff.status }}
-      L1_AGENT_RUN_ID: ${{ after.lane_ios_diff.outputs.agent_run_id }}
-      L2_STATUS: ${{ after.lane_android_diff.status }}
-      L2_AGENT_RUN_ID: ${{ after.lane_android_diff.outputs.agent_run_id }}
-      L3_STATUS: ${{ after.lane_ios_kitchen_ipad.status }}
-      L3_AGENT_RUN_ID: ${{ after.lane_ios_kitchen_ipad.outputs.agent_run_id }}
-      L4_STATUS: ${{ after.lane_ios_customer_refund.status }}
-      L4_AGENT_RUN_ID: ${{ after.lane_ios_customer_refund.outputs.agent_run_id }}
+      SWARM_MODE: ${{ needs.checks.outputs.mode || 'targeted' }}
+      COMMIT_SHA: ${{ needs.checks.outputs.commit_sha || '' }}
+      COMMIT_SHORT: ${{ needs.checks.outputs.commit_short || '' }}
+      PR_NUMBER: ${{ needs.checks.outputs.pr_number || '' }}
+      PREVIEW_REACHABLE: ${{ needs.checks.outputs.preview_reachable || 'false' }}
+      RUN_STARTED_AT: ${{ needs.checks.outputs.run_started_at || '0' }}
+      WORKFLOW_URL: ${{ workflow.url || '' }}
+      ACCOUNT_NAME: ${{ account.name || '' }}
+      APP_SLUG: ${{ app.slug || '' }}
+      GITHUB_EVENT_NAME: ${{ github.event_name || '' }}
+      IOS_BUILD_ID: ${{ after.build_ios.outputs.build_id || after.repack_ios.outputs.build_id || '' }}
+      ANDROID_BUILD_ID: ${{ after.build_android.outputs.build_id || after.repack_android.outputs.build_id || '' }}
+      L1_STATUS: ${{ after.lane_ios_diff.status || '' }}
+      L1_AGENT_RUN_ID: ${{ after.lane_ios_diff.outputs.agent_run_id || '' }}
+      L2_STATUS: ${{ after.lane_android_diff.status || '' }}
+      L2_AGENT_RUN_ID: ${{ after.lane_android_diff.outputs.agent_run_id || '' }}
+      L3_STATUS: ${{ after.lane_ios_kitchen_ipad.status || '' }}
+      L3_AGENT_RUN_ID: ${{ after.lane_ios_kitchen_ipad.outputs.agent_run_id || '' }}
+      L4_STATUS: ${{ after.lane_ios_customer_refund.status || '' }}
+      L4_AGENT_RUN_ID: ${{ after.lane_ios_customer_refund.outputs.agent_run_id || '' }}
     outputs:
       all_passed: ${{ steps.report.outputs.all_passed }}
       headline: ${{ steps.report.outputs.headline }}
@@ -282,36 +282,36 @@ jobs:
       - uses: eas/checkout
       - uses: eas/download_sandbox_artifact
         id: l1
-        if: ${{ after.lane_ios_diff.status == 'success' && after.lane_ios_diff.outputs.agent_run_id }}
+        if: ${{ after.lane_ios_diff.status == 'success' && (after.lane_ios_diff.outputs.agent_run_id || '') != '' }}
         with:
           agent_run_id: ${{ after.lane_ios_diff.outputs.agent_run_id }}
           name: result
       - uses: eas/download_sandbox_artifact
         id: l2
-        if: ${{ after.lane_android_diff.status == 'success' && after.lane_android_diff.outputs.agent_run_id }}
+        if: ${{ after.lane_android_diff.status == 'success' && (after.lane_android_diff.outputs.agent_run_id || '') != '' }}
         with:
           agent_run_id: ${{ after.lane_android_diff.outputs.agent_run_id }}
           name: result
       - uses: eas/download_sandbox_artifact
         id: l3
-        if: ${{ after.lane_ios_kitchen_ipad.status == 'success' && after.lane_ios_kitchen_ipad.outputs.agent_run_id }}
+        if: ${{ after.lane_ios_kitchen_ipad.status == 'success' && (after.lane_ios_kitchen_ipad.outputs.agent_run_id || '') != '' }}
         with:
           agent_run_id: ${{ after.lane_ios_kitchen_ipad.outputs.agent_run_id }}
           name: result
       - uses: eas/download_sandbox_artifact
         id: l4
-        if: ${{ after.lane_ios_customer_refund.status == 'success' && after.lane_ios_customer_refund.outputs.agent_run_id }}
+        if: ${{ after.lane_ios_customer_refund.status == 'success' && (after.lane_ios_customer_refund.outputs.agent_run_id || '') != '' }}
         with:
           agent_run_id: ${{ after.lane_ios_customer_refund.outputs.agent_run_id }}
           name: result
       - id: report
         name: Collect session evidence & build report
-        env:
-          L1_RESULT_PATH: ${{ steps.l1.outputs.artifact_path }}
-          L2_RESULT_PATH: ${{ steps.l2.outputs.artifact_path }}
-          L3_RESULT_PATH: ${{ steps.l3.outputs.artifact_path }}
-          L4_RESULT_PATH: ${{ steps.l4.outputs.artifact_path }}
-        run: node .eas/agents/collect-and-summarize.mjs
+        run: |
+          L1_RESULT_PATH="${{ steps.l1.outputs.artifact_path || '' }}" \
+          L2_RESULT_PATH="${{ steps.l2.outputs.artifact_path || '' }}" \
+          L3_RESULT_PATH="${{ steps.l3.outputs.artifact_path || '' }}" \
+          L4_RESULT_PATH="${{ steps.l4.outputs.artifact_path || '' }}" \
+          node .eas/agents/collect-and-summarize.mjs
       - uses: eas/upload_artifact
         if: ${{ always() }}
         with:
