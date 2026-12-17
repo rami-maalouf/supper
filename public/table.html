@@ -2,17 +2,44 @@
 <html lang="en">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
   <title>Supper · Service table</title>
   <style>
     * {
       box-sizing: border-box;
     }
+    :root {
+      --page: #f3f3f1;
+      --bar: #fff;
+      --ink: #191917;
+      --on-ink: #fff;
+      --muted: #585855;
+      --line: #e0e0db;
+      --soft: #f2f2ef;
+      --hover: #e7e7e3;
+      --seat: #f5f5f3;
+      --ring: 0 2px 3px #19191708, 0 8px 18px #1919170a, 0 0 0 1px #1919170f;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --page: #0a0a09;
+        --bar: #1c1c1a;
+        --ink: #f5f4ef;
+        --on-ink: #191917;
+        --muted: #a5a49c;
+        --line: #353531;
+        --soft: #2a2a27;
+        --hover: #353531;
+        --seat: #121210;
+        --ring: 0 0 0 1px #ffffff1f;
+      }
+    }
     body {
       --gutter: clamp(12px, 1.5vw, 28px);
       --gap: clamp(10px, 0.9vw, 18px);
       margin: 0;
-      background: #f3f3f1;
-      color: #191917;
+      background: var(--page);
+      color: var(--ink);
       font:
         15px/1.4 system-ui,
         sans-serif;
@@ -26,8 +53,8 @@
       align-items: center;
       gap: 10px;
       padding: 12px var(--gutter);
-      border-bottom: 1px solid #e0e0db;
-      background: #fff;
+      border-bottom: 1px solid var(--line);
+      background: var(--bar);
       flex-wrap: wrap;
     }
     img {
@@ -46,27 +73,27 @@
       font:
         600 14px system-ui,
         sans-serif;
-      background: #fff;
+      background: var(--bar);
       color: inherit;
       padding: 8px 14px;
       cursor: pointer;
-      border: 1px solid #e0e0db;
+      border: 1px solid var(--line);
       border-radius: 24px;
     }
     button {
       cursor: pointer;
       border: none;
-      color: #191917;
+      color: var(--ink);
       font:
         600 14px system-ui,
         sans-serif;
-      background: #f2f2ef;
+      background: var(--soft);
       padding: 0 17px;
       min-height: 42px;
       border-radius: 23px;
     }
     button:hover {
-      background: #e7e7e3;
+      background: var(--hover);
     }
     ol {
       display: grid;
@@ -77,7 +104,7 @@
       list-style: none;
       counter-reset: step;
       font-size: 14px;
-      color: #585855;
+      color: var(--muted);
     }
     li {
       display: flex;
@@ -87,8 +114,8 @@
     li::before {
       counter-increment: step;
       content: counter(step);
-      background: #191917;
-      color: white;
+      background: var(--ink);
+      color: var(--on-ink);
       display: inline-grid;
       place-items: center;
       flex: none;
@@ -140,17 +167,14 @@
       position: relative;
       overflow: hidden;
       border-radius: 23px;
-      box-shadow:
-        0 2px 3px #19191708,
-        0 8px 18px #1919170a,
-        0 0 0 1px #1919170f;
+      box-shadow: var(--ring);
     }
     iframe {
       border: 0;
       position: absolute;
       left: 0;
       top: 0;
-      background: #fff;
+      background: var(--seat);
       transform-origin: top left;
     }
     @media (max-width: 1020px) {
