@@ -10,6 +10,14 @@ Supper is an Expo Router app for testing a group delivery across six independent
   <img src="docs/transit.png" width="31%" alt="The courier's illustrated route from the restaurant to the customer.">
 </p>
 
+Supper follows the device appearance. Each screen, sheet and illustration has a dark palette, and the courier map has a night style.
+
+<p align="center">
+  <img src="docs/dark-menu.png" width="31%" alt="Frankie's menu in dark mode on a warm charcoal background.">
+  <img src="docs/dark-placed.png" width="31%" alt="The order tracker in dark mode after the customer places an order.">
+  <img src="docs/dark-courier.png" width="31%" alt="The courier's route on the night map in dark mode.">
+</p>
+
 The latest version lives on `main`. Review the original [group ordering change](https://github.com/rami-maalouf/supper/compare/solo-order...feat/group-orders) with `git diff solo-order...feat/group-orders`. It spans the customer bag, inventory checks, order placement, receipt access and delivery. The kitchen and courier still receive an ordinary ticket.
 
 ## Try it on one computer
@@ -88,7 +96,7 @@ bun run rehearse
 
 The checks cover types, lint and real HTTP requests against SQLite. The browser rehearsals use isolated databases for solo, five-seat and six-seat orders. They verify stock changes, substitutions, courier reassignment, delivery retries and which receipt gets a refund. The table test exercises each layout and hands a live order to a second courier.
 
-Find screenshots in `artifacts/rehearsal`, `artifacts/group`, `artifacts/recovery` and `artifacts/table`. With FFmpeg on the path, `bun run record` records five browser sessions in `artifacts/group/supper.mp4`.
+Find screenshots in `artifacts/rehearsal`, `artifacts/group`, `artifacts/recovery` and `artifacts/table`. Run `bun run rehearse:dark` to repeat the same rehearsals in dark mode. Those screenshots go to folders that end in `-dark`. With FFmpeg on the path, `bun run record` records five browser sessions in `artifacts/group/supper.mp4`.
 
 The manual [EAS workflow](.eas/workflows/verify.yml) runs checks and exports web before building for iOS Simulator. To run it against a clean checkout, use `bunx eas-cli@28.5.0 workflow:run .eas/workflows/verify.yml --non-interactive`. The resulting simulator app still needs a reachable order service.
 
