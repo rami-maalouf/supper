@@ -5,7 +5,8 @@
       "distribution": "internal",
       "environment": "preview",
       "bun": "1.4.5",
-      "ios": { "simulator": true }
+      "ios": { "simulator": true },
+      "android": { "buildType": "apk" }
     }
   }
 }

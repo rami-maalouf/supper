@@ -10,6 +10,14 @@ Supper is an Expo Router app for testing a group delivery across six independent
   <img src="docs/transit.png" width="31%" alt="The courier's illustrated route from the restaurant to the customer.">
 </p>
 
+Supper follows the device appearance. Each screen, sheet and illustration has a dark palette, and the courier map has a night style.
+
+<p align="center">
+  <img src="docs/dark-menu.png" width="31%" alt="Frankie's menu in dark mode on a warm charcoal background.">
+  <img src="docs/dark-placed.png" width="31%" alt="The order tracker in dark mode after the customer places an order.">
+  <img src="docs/dark-courier.png" width="31%" alt="The courier's route on the night map in dark mode.">
+</p>
+
 The latest version lives on `main`. Review the original [group ordering change](https://github.com/rami-maalouf/supper/compare/solo-order...feat/group-orders) with `git diff solo-order...feat/group-orders`. It spans the customer bag, inventory checks, order placement, receipt access and delivery. The kitchen and courier still receive an ordinary ticket.
 
 ## Try it on one computer
@@ -69,11 +77,18 @@ Keep `bun run table` running, then start Metro in a second terminal with `bunx e
 
 | Command | Role | Device |
 | --- | --- | --- |
-| `bash scripts/simulator.sh host` | Group host | iPhone 17 |
+| `bash scripts/simulator.sh host` | Sam, group host | iPhone Duo |
+| `bash scripts/simulator.sh theo` | Theo, guest | iPhone Air |
+| `bash scripts/simulator.sh mina` | Mina, guest | iPhone 17 Pro Max |
 | `bash scripts/simulator.sh kitchen` | Stock and tickets | iPad (A16) |
-| `bash scripts/simulator.sh courier` | Pickup and delivery | Pixel 9 |
+| `bash scripts/simulator.sh first-courier` | First courier, releases the pickup | iPhone 17 Pro |
+| `bash scripts/simulator.sh courier` | Second courier, completes delivery | Pixel 9 |
 
-Open each printed Expo session link. If prompted, allow Expo Go to open the project. Use the two guest frames on the local service table to join the iPhone's group. You can start another host session as a guest instead.
+Open each printed Expo session link. If prompted, allow Expo Go to open the project. If a kitchen or courier lands on the menu, use **Switch role** to select the right screen.
+
+For the [six-device order](#split-the-bill-and-refund-a-missing-pizza), start each role once. Have Sam turn on **Split by item** before inviting Theo and Mina. They join with Sam's code. After both guests approve, turn off Margherita under **Kitchen** > **Menu**. Check that Sam can no longer submit the order. Restore Margherita before checkout. Have the first courier accept and release the pickup before the courier on Android takes it.
+
+For a smaller run, start only `host`, `kitchen`, and `courier`. Use the two guest frames in the local table and skip the courier change.
 
 Each launcher uses its own temporary directory for EAS credentials. Local egress allows Metro on port 8097 and the order service on port 8787. Both platforms open Metro on 127.0.0.1. Android reaches the API at 10.0.2.2. Press Ctrl+C in each device terminal when done. Each session has a five-minute idle timeout and a 14-minute maximum. Confirm the sessions have stopped on Expo, especially after a network failure.
 
@@ -88,9 +103,11 @@ bun run rehearse
 
 The checks cover types, lint and real HTTP requests against SQLite. The browser rehearsals use isolated databases for solo, five-seat and six-seat orders. They verify stock changes, substitutions, courier reassignment, delivery retries and which receipt gets a refund. The table test exercises each layout and hands a live order to a second courier.
 
-Find screenshots in `artifacts/rehearsal`, `artifacts/group`, `artifacts/recovery` and `artifacts/table`. With FFmpeg on the path, `bun run record` records five browser sessions in `artifacts/group/supper.mp4`.
+Find screenshots in `artifacts/rehearsal`, `artifacts/group`, `artifacts/recovery` and `artifacts/table`. Run `bun run rehearse:dark` to repeat the same rehearsals in dark mode. Those screenshots go to folders that end in `-dark`. With FFmpeg on the path, `bun run record` records five browser sessions in `artifacts/group/supper.mp4`.
 
 The manual [EAS workflow](.eas/workflows/verify.yml) runs checks and exports web before building for iOS Simulator. To run it against a clean checkout, use `bunx eas-cli@28.5.0 workflow:run .eas/workflows/verify.yml --non-interactive`. The resulting simulator app still needs a reachable order service.
+
+For a coordinated group-order review, assign the [customer](.eas/qa-flows/customers.md), [kitchen](.eas/qa-flows/kitchen.md) and [courier](.eas/qa-flows/couriers.md) briefs to separate agents using the same server and run. Each brief defines its role, handoffs and evidence to capture. From this repository, run `./scripts/pr-evidence.ts` for a local `bun test` report tied to the current Git revision. The Markdown report is written to the operating system's temporary directory and records whether the worktree had changes.
 
 ## What the demo models
 

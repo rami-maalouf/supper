@@ -10,7 +10,7 @@ import {
   Building2,
   BriefcaseBusiness,
 } from 'lucide-react-native';
-import { colors as c, fonts as f, shadows, feedback } from '../../ui/theme';
+import { fonts as f, feedback, themed, useColors } from '../../ui/theme';
 import { Sheet } from '../../ui/sheet';
 import { useBag } from '../../data/bag';
 import { useSession } from '../../data/session';
@@ -18,6 +18,8 @@ import { deliveryAddresses, money, type Totals, type Dish } from '../../domain/m
 
 const pins = [House, Building2, BriefcaseBusiness];
 export function Destination({ full = false }: { full?: boolean }) {
+  const c = useColors();
+  const s = useCommon();
   const { address, deliverTo } = useBag();
   const [open, setOpen] = useState(false);
   const {
@@ -33,7 +35,7 @@ export function Destination({ full = false }: { full?: boolean }) {
         onPress={() => setOpen(true)}
         style={({ pressed }) => [s.row, full ? s.fullAddress : s.address, pressed && s.pressed]}
       >
-        <MapPin size={full ? 20 : 16} color={full ? c.red : c.ink} strokeWidth={2.2} />
+        <MapPin size={full ? 20 : 16} color={full ? c.redText : c.ink} strokeWidth={2.2} />
         <View style={{ flexShrink: 1, gap: 2 }}>
           {full ? <Text style={s.hint}>Deliver to</Text> : null}
           <Text style={[s.strong, !full && { fontSize: 14 }]}>{address}</Text>
@@ -60,7 +62,7 @@ export function Destination({ full = false }: { full?: boolean }) {
                   <Pin color={c.ink} size={20} />
                 </View>
                 <Text style={[s.strong, { flex: 1, fontSize: 17 }]}>{value}</Text>
-                {value === address ? <Check color={c.red} strokeWidth={2.5} size={22} /> : null}
+                {value === address ? <Check color={c.redText} strokeWidth={2.5} size={22} /> : null}
               </Pressable>
             );
           })}
@@ -87,6 +89,8 @@ export function Counter({
   change: (delta: number) => void;
   raised?: boolean;
 }) {
+  const c = useColors();
+  const s = useCommon();
   function control(delta: number) {
     const add = delta > 0;
     const Icon = add ? Plus : Minus;
@@ -125,6 +129,8 @@ export function Counter({
 }
 
 export function Stepper({ item, raised = false }: { item: Dish; raised?: boolean }) {
+  const c = useColors();
+  const s = useCommon();
   const { change, lines, locked } = useBag();
   const { state, busy } = useSession();
   const quantity = lines.find((l) => l.itemId === item.id)?.quantity ?? 0;
@@ -132,7 +138,9 @@ export function Stepper({ item, raised = false }: { item: Dish; raised?: boolean
   if (out && !quantity) return null;
   if (locked)
     return quantity ? (
-      <Text style={[s.sold, { color: c.green, backgroundColor: c.sage }]}>{quantity} in bag</Text>
+      <Text style={[s.sold, { color: c.greenText, backgroundColor: c.sage }]}>
+        {quantity} in bag
+      </Text>
     ) : null;
   return (
     <Counter
@@ -147,6 +155,7 @@ export function Stepper({ item, raised = false }: { item: Dish; raised?: boolean
 }
 
 export function Receipt({ totals }: { totals: Totals }) {
+  const s = useCommon();
   return (
     <View style={{ gap: 10 }}>
       {(
@@ -168,44 +177,51 @@ export function Receipt({ totals }: { totals: Totals }) {
     </View>
   );
 }
-export const s = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  rule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line, paddingTop: 14 },
-  strong: { fontFamily: f.bold, fontSize: 15, letterSpacing: -0.25, color: c.ink },
-  name: { fontFamily: f.bold, fontSize: 19, letterSpacing: -0.55, color: c.ink },
-  title: { fontFamily: f.black, fontSize: 32, letterSpacing: -1.4, color: c.ink },
-  hint: { fontFamily: f.regular, color: c.muted, fontSize: 15, lineHeight: 21 },
-  pressed: { opacity: 0.65 },
-  address: { minHeight: 42, flexShrink: 1, gap: 5 },
-  fullAddress: { gap: 10, minHeight: 48 },
-  circle: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: 42,
-    height: 42,
-    borderRadius: 22,
-    backgroundColor: c.soft,
-  },
-  counter: { gap: 0, backgroundColor: c.soft, borderRadius: 24, alignSelf: 'flex-start' },
-  raised: { backgroundColor: c.white, boxShadow: shadows.control },
-  step: { height: 38, width: 38, alignItems: 'center', justifyContent: 'center' },
-  sold: {
-    color: c.red,
-    fontFamily: f.bold,
-    fontSize: 14,
-    backgroundColor: c.tint,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 12,
-  },
-  block: { width: '100%', maxWidth: 620, padding: 16, gap: 14, alignSelf: 'center' },
-  paper: {
-    backgroundColor: c.surface,
-    borderRadius: 24,
-    borderCurve: 'continuous',
-    padding: 18,
-    gap: 16,
-    boxShadow: shadows.paper,
-  },
-});
+export const useCommon = themed((c, shadows) =>
+  StyleSheet.create({
+    row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    between: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 12,
+    },
+    rule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line, paddingTop: 14 },
+    strong: { fontFamily: f.bold, fontSize: 15, letterSpacing: -0.25, color: c.ink },
+    name: { fontFamily: f.bold, fontSize: 19, letterSpacing: -0.55, color: c.ink },
+    title: { fontFamily: f.black, fontSize: 32, letterSpacing: -1.4, color: c.ink },
+    hint: { fontFamily: f.regular, color: c.muted, fontSize: 15, lineHeight: 21 },
+    pressed: { opacity: 0.65 },
+    address: { minHeight: 42, flexShrink: 1, gap: 5 },
+    fullAddress: { gap: 10, minHeight: 48 },
+    circle: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      width: 42,
+      height: 42,
+      borderRadius: 22,
+      backgroundColor: c.soft,
+    },
+    counter: { gap: 0, backgroundColor: c.soft, borderRadius: 24, alignSelf: 'flex-start' },
+    raised: { backgroundColor: c.raised, boxShadow: shadows.control },
+    step: { height: 38, width: 38, alignItems: 'center', justifyContent: 'center' },
+    sold: {
+      color: c.redText,
+      fontFamily: f.bold,
+      fontSize: 14,
+      backgroundColor: c.tint,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: 12,
+    },
+    block: { width: '100%', maxWidth: 620, padding: 16, gap: 14, alignSelf: 'center' },
+    paper: {
+      backgroundColor: c.surface,
+      borderRadius: 24,
+      borderCurve: 'continuous',
+      padding: 18,
+      gap: 16,
+      boxShadow: shadows.paper,
+    },
+  }),
+);

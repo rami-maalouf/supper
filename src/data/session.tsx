@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X } from 'lucide-react-native';
 import type { Role, Command, State } from '../domain/model';
 import { connect, snapshot, ServerError } from './api';
-import { Button, colors, fonts } from '../ui/theme';
+import { Button, fonts, useColors } from '../ui/theme';
 
 export type Session = {
   message: string;
@@ -21,6 +21,7 @@ export function useSession() {
 }
 
 export function SessionProvider({ role, children }: { role: Role; children: ReactNode }) {
+  const colors = useColors();
   const { top } = useSafeAreaInsets();
   const [state, setState] = useState<State>();
   const [connecting, setConnecting] = useState(true);
@@ -126,7 +127,7 @@ export function SessionProvider({ role, children }: { role: Role; children: Reac
         }}
       >
         {connecting ? (
-          <ActivityIndicator color={colors.red} />
+          <ActivityIndicator color={colors.redText} />
         ) : (
           <>
             <Text
@@ -147,9 +148,11 @@ export function SessionProvider({ role, children }: { role: Role; children: Reac
                 value={code}
                 onChangeText={setCode}
                 placeholder="Rehearsal code"
+                placeholderTextColor={colors.muted}
                 style={{
                   padding: 16,
-                  backgroundColor: colors.white,
+                  backgroundColor: colors.surface,
+                  color: colors.ink,
                   borderRadius: 14,
                   fontSize: 17,
                 }}
@@ -193,12 +196,12 @@ export function SessionProvider({ role, children }: { role: Role; children: Reac
             gap: 16,
           }}
         >
-          <Text style={{ flex: 1, fontFamily: fonts.medium, color: colors.white }}>
+          <Text style={{ flex: 1, fontFamily: fonts.medium, color: colors.onInk }}>
             {online ? message : 'Reconnecting. Orders are paused.'}
           </Text>
           {online ? (
             <Pressable accessibilityLabel="Dismiss" onPress={() => setMessage('')} hitSlop={10}>
-              <X size={18} color="white" />
+              <X size={18} color={colors.onInk} />
             </Pressable>
           ) : null}
         </View>

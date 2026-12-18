@@ -1,11 +1,14 @@
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
+import { useColors, useScheme } from '../../ui/theme';
 
 const ink = '#282720';
 
 export function Tickets() {
+  const dark = useScheme() === 'dark';
+  const { ink: line, shade } = useColors();
   return (
     <Svg width={154} height={112} viewBox="0 0 154 112" accessible={false}>
-      <Ellipse cx="78" cy="99" rx="59" ry="4" fill="#E7DFCE" />
+      <Ellipse cx="78" cy="99" rx="59" ry="4" fill={dark ? shade : '#E7DFCE'} />
       <G stroke={ink} strokeWidth="1.9" strokeLinejoin="round" strokeLinecap="round">
         <G rotation={12} origin="82,60">
           <Rect x="58" y="17" width="55" height="74" rx="4" fill="#F8C75C" />
@@ -21,7 +24,7 @@ export function Tickets() {
         </G>
         <Circle cx="97" cy="75" r="20" fill="#BED5AD" />
         <Path strokeWidth="3.5" d="M88 75l6 6 12-13" fill="none" />
-        <Path d="M121 25l5-8m1 13 10-3M24 55l-8-4m7 11-9 1" />
+        <Path d="M121 25l5-8m1 13 10-3M24 55l-8-4m7 11-9 1" stroke={dark ? line : ink} />
       </G>
     </Svg>
   );

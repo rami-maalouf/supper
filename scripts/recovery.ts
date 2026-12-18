@@ -2,14 +2,15 @@ import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { chromium, type Page } from 'playwright';
 import { startServer } from '../server/http';
+import { colorScheme, shots } from './appearance';
 
-const out = 'artifacts/recovery';
+const out = shots('recovery');
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch();
 const server = startServer({ filename: ':memory:', webDir: 'dist' });
 const errors: string[] = [];
 async function open(path = '/', width = 390, height = 844) {
-  const page = await browser.newPage({ viewport: { width, height } });
+  const page = await browser.newPage({ viewport: { width, height }, colorScheme });
   page.setDefaultTimeout(10000);
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('response', (r) => {

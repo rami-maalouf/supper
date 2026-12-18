@@ -3,8 +3,9 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { chromium, type Browser, type Page } from 'playwright';
 import { startServer } from '../server/http';
 import { phone, startReel } from './record';
+import { colorScheme, shots } from './appearance';
 
-const out = 'artifacts/group';
+const out = shots('group');
 const filming = process.env.RECORD === '1';
 const pizzas = ['Hot honey pepperoni', 'Margherita', 'Wild mushroom'];
 const codePattern = /\bCode\s+([A-Z0-9]{6})\b/;
@@ -59,6 +60,7 @@ async function rehearse(browser: Browser, origin: URL) {
     // browser.newPage creates a separate browser context for each actor.
     const page = await browser.newPage({
       viewport: filming ? phone : viewport,
+      colorScheme,
       locale: 'en-CA',
       timezoneId: 'America/Toronto',
     });

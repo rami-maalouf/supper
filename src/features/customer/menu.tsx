@@ -6,14 +6,14 @@ import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Bike, ChevronRight, Clock3, ShoppingBag } from 'lucide-react-native';
-import { Button, colors as c, fonts as f, feedback, shadows } from '../../ui/theme';
+import { Button, fonts as f, feedback, themed, useColors } from '../../ui/theme';
 import { Header, barHeight } from '../../ui/navigation';
 import { Sheet } from '../../ui/sheet';
 import { photos } from '../../ui/photos';
 import { combinedLines, menu, money, price, restaurant, type Dish } from '../../domain/model';
 import { useBag } from '../../data/bag';
 import { useSession } from '../../data/session';
-import { Counter, Destination, Stepper, s } from './common';
+import { Counter, Destination, Stepper, useCommon } from './common';
 import { Invite, GroupBanner, SharedBag } from './group';
 import { Summary } from './summary';
 import { labels } from './orders';
@@ -22,6 +22,9 @@ import { Frankie } from './frankie';
 const categories = ['All', ...new Set(menu.map((d) => d.category))];
 
 function DishDetail({ item, close }: { item: Dish; close: () => void }) {
+  const c = useColors();
+  const s = useCommon();
+  const m = useStyles();
   const [quantity, setQuantity] = useState(1);
   const { lines, change, locked } = useBag();
   const { state, busy, message } = useSession();
@@ -76,6 +79,9 @@ function DishDetail({ item, close }: { item: Dish; close: () => void }) {
 }
 
 function DishRow({ item, open }: { item: Dish; open: () => void }) {
+  const c = useColors();
+  const s = useCommon();
+  const m = useStyles();
   const { state } = useSession();
   const sold = state.soldOut.includes(item.id);
   const { width } = useWindowDimensions();
@@ -94,7 +100,7 @@ function DishRow({ item, open }: { item: Dish; open: () => void }) {
           <Text numberOfLines={3} style={[s.hint, { fontSize: compact ? 13 : 14, lineHeight: 19 }]}>
             {item.description}
           </Text>
-          <Text style={[m.price, sold && { color: c.red }]}>
+          <Text style={[m.price, sold && { color: c.redText }]}>
             {sold ? 'Sold out' : money(item.price)}
           </Text>
         </View>
@@ -112,6 +118,9 @@ function DishRow({ item, open }: { item: Dish; open: () => void }) {
 }
 
 function Restaurant({ compact }: { compact: boolean }) {
+  const c = useColors();
+  const s = useCommon();
+  const m = useStyles();
   const {
     state: { group },
   } = useSession();
@@ -143,6 +152,9 @@ function Restaurant({ compact }: { compact: boolean }) {
 }
 
 export function Menu() {
+  const c = useColors();
+  const s = useCommon();
+  const m = useStyles();
   const [category, select] = useState('All');
   const [selected, show] = useState<Dish>();
   const [collapsed, collapse] = useState(false);
@@ -169,7 +181,7 @@ export function Menu() {
   });
   return (
     <View style={m.screen}>
-      {path === '/' ? <StatusBar style={collapsed ? 'dark' : 'light'} /> : null}
+      {path === '/' ? <StatusBar style={collapsed ? 'auto' : 'light'} /> : null}
       <Header progress={progress} />
       <Animated.ScrollView
         contentInsetAdjustmentBehavior="never"
@@ -206,13 +218,13 @@ export function Menu() {
                 onPress={() => router.push('/orders')}
                 style={[s.between, m.notice]}
               >
-                <Text style={[s.strong, { color: c.green, flexShrink: 1 }]}>
+                <Text style={[s.strong, { color: c.greenText, flexShrink: 1 }]}>
                   Order #{current.id} ·{' '}
                   {current.delivery?.issue && !current.delivery.reply
                     ? 'Delivery paused'
                     : labels[current.status]}
                 </Text>
-                <ChevronRight size={18} color={c.green} />
+                <ChevronRight size={18} color={c.greenText} />
               </Pressable>
             ) : null}
             <View style={m.categories}>
@@ -231,7 +243,7 @@ export function Menu() {
                     style={[
                       m.tabText,
                       { fontSize: compact ? 14 : 16 },
-                      category === name && { color: c.red },
+                      category === name && { color: c.redText },
                     ]}
                   >
                     {name}
@@ -265,7 +277,7 @@ export function Menu() {
       {selected ? <DishDetail item={selected} close={() => show(undefined)} /> : null}
       {bagVisible ? (
         <LinearGradient
-          colors={['#FFFFFF00', c.surface, c.surface]}
+          colors={[c.fade, c.surface, c.surface]}
           locations={[0, 0.55, 1]}
           style={[m.dock, { paddingBottom: Math.max(bottom, 16) }]}
           pointerEvents="box-none"
@@ -289,99 +301,101 @@ export function Menu() {
     </View>
   );
 }
-const m = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: c.surface },
-  wrap: {
-    marginTop: -25,
-    paddingTop: 18,
-    flexDirection: 'row',
-    gap: 44,
-    width: '100%',
-    maxWidth: 1120,
-    alignSelf: 'center',
-    backgroundColor: c.surface,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-  },
-  intro: { paddingBottom: 2 },
-  title: {
-    fontSize: 40,
-    lineHeight: 47,
-    fontFamily: f.black,
-    letterSpacing: -2,
-    color: c.ink,
-    paddingRight: 74,
-  },
-  location: { fontFamily: f.medium, fontSize: 15, color: c.muted, letterSpacing: -0.25 },
-  meta: { fontFamily: f.medium, fontSize: 14, letterSpacing: -0.15, color: c.ink },
-  seal: { position: 'absolute', right: 0, top: -61 },
-  categories: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    borderBottomWidth: 1,
-    borderBottomColor: c.line,
-    marginTop: 12,
-    flexWrap: 'wrap',
-  },
-  tab: {
-    minHeight: 48,
-    minWidth: 34,
-    paddingHorizontal: 2,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderBottomWidth: 3,
-    borderBottomColor: 'transparent',
-    marginBottom: -1,
-  },
-  selected: { borderBottomColor: c.red },
-  tabText: { fontFamily: f.bold, letterSpacing: -0.35, color: c.muted },
-  row: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.line },
-  dish: { flexDirection: 'row', paddingTop: 20, paddingBottom: 24, alignItems: 'center' },
-  copy: { flex: 1, gap: 5 },
-  price: { fontSize: 16, fontFamily: f.bold, letterSpacing: -0.4, color: c.ink, marginTop: 5 },
-  photo: { borderRadius: 20, borderCurve: 'continuous', backgroundColor: c.paper },
-  add: { position: 'absolute', right: 5, bottom: 17 },
-  detail: { width: '100%', aspectRatio: 1.55, borderRadius: 20, backgroundColor: c.soft },
-  sidebar: {
-    width: 355,
-    alignSelf: 'flex-start',
-    marginTop: 12,
-    padding: 18,
-    borderRadius: 26,
-    gap: 16,
-    backgroundColor: c.paper,
-  },
-  dock: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    paddingTop: 20,
-    paddingHorizontal: 16,
-  },
-  cta: {
-    backgroundColor: c.red,
-    paddingLeft: 16,
-    paddingRight: 22,
-    borderRadius: 30,
-    minHeight: 58,
-    boxShadow: shadows.action,
-  },
-  badge: {
-    minWidth: 29,
-    minHeight: 29,
-    borderRadius: 16,
-    paddingHorizontal: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#A62514',
-  },
-  ctaText: {
-    fontFamily: f.bold,
-    color: c.white,
-    fontSize: 17,
-    letterSpacing: -0.35,
-    fontVariant: ['tabular-nums'],
-  },
-  notice: { backgroundColor: c.sage, padding: 14, borderRadius: 16, marginTop: 12 },
-});
+const useStyles = themed((c, shadows) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: c.surface },
+    wrap: {
+      marginTop: -25,
+      paddingTop: 18,
+      flexDirection: 'row',
+      gap: 44,
+      width: '100%',
+      maxWidth: 1120,
+      alignSelf: 'center',
+      backgroundColor: c.surface,
+      borderTopLeftRadius: 28,
+      borderTopRightRadius: 28,
+    },
+    intro: { paddingBottom: 2 },
+    title: {
+      fontSize: 40,
+      lineHeight: 47,
+      fontFamily: f.black,
+      letterSpacing: -2,
+      color: c.ink,
+      paddingRight: 74,
+    },
+    location: { fontFamily: f.medium, fontSize: 15, color: c.muted, letterSpacing: -0.25 },
+    meta: { fontFamily: f.medium, fontSize: 14, letterSpacing: -0.15, color: c.ink },
+    seal: { position: 'absolute', right: 0, top: -61 },
+    categories: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      borderBottomWidth: 1,
+      borderBottomColor: c.line,
+      marginTop: 12,
+      flexWrap: 'wrap',
+    },
+    tab: {
+      minHeight: 48,
+      minWidth: 34,
+      paddingHorizontal: 2,
+      justifyContent: 'center',
+      alignItems: 'center',
+      borderBottomWidth: 3,
+      borderBottomColor: 'transparent',
+      marginBottom: -1,
+    },
+    selected: { borderBottomColor: c.redText },
+    tabText: { fontFamily: f.bold, letterSpacing: -0.35, color: c.muted },
+    row: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.line },
+    dish: { flexDirection: 'row', paddingTop: 20, paddingBottom: 24, alignItems: 'center' },
+    copy: { flex: 1, gap: 5 },
+    price: { fontSize: 16, fontFamily: f.bold, letterSpacing: -0.4, color: c.ink, marginTop: 5 },
+    photo: { borderRadius: 20, borderCurve: 'continuous', backgroundColor: c.paper },
+    add: { position: 'absolute', right: 5, bottom: 17 },
+    detail: { width: '100%', aspectRatio: 1.55, borderRadius: 20, backgroundColor: c.soft },
+    sidebar: {
+      width: 355,
+      alignSelf: 'flex-start',
+      marginTop: 12,
+      padding: 18,
+      borderRadius: 26,
+      gap: 16,
+      backgroundColor: c.paper,
+    },
+    dock: {
+      position: 'absolute',
+      bottom: 0,
+      left: 0,
+      right: 0,
+      paddingTop: 20,
+      paddingHorizontal: 16,
+    },
+    cta: {
+      backgroundColor: c.red,
+      paddingLeft: 16,
+      paddingRight: 22,
+      borderRadius: 30,
+      minHeight: 58,
+      boxShadow: shadows.action,
+    },
+    badge: {
+      minWidth: 29,
+      minHeight: 29,
+      borderRadius: 16,
+      paddingHorizontal: 6,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: c.redDeep,
+    },
+    ctaText: {
+      fontFamily: f.bold,
+      color: c.white,
+      fontSize: 17,
+      letterSpacing: -0.35,
+      fontVariant: ['tabular-nums'],
+    },
+    notice: { backgroundColor: c.sage, padding: 14, borderRadius: 16, marginTop: 12 },
+  }),
+);

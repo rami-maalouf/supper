@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dish, money, type Command, type Order, type State } from '../../domain/model';
-import { colors, fonts, shadows } from '../../ui/theme';
+import { fonts, themed, useColors, type Colors, type Shadows } from '../../ui/theme';
 
 export type Props = {
   state: State;
@@ -11,6 +11,8 @@ export type Props = {
 };
 
 export function Workspace({ children, compact }: { children: ReactNode; compact?: boolean }) {
+  const colors = useColors();
+  const s = useShared();
   const { bottom } = useSafeAreaInsets();
   return (
     <ScrollView
@@ -32,6 +34,7 @@ export function Empty({
   title: string;
   caption: string;
 }) {
+  const s = useShared();
   return (
     <View style={s.empty}>
       {children}
@@ -42,6 +45,7 @@ export function Empty({
 }
 
 export function Items({ order }: { order: Order }) {
+  const s = useShared();
   return (
     <View style={{ gap: 12 }}>
       {order.lines.map(({ itemId, quantity }) => (
@@ -77,6 +81,8 @@ export function historyLabel({ status, delivery }: Order) {
 }
 
 export function History({ orders, title }: { orders: Order[]; title: string }) {
+  const colors = useColors();
+  const s = useShared();
   if (!orders.length) return null;
   return (
     <View style={{ marginTop: 12, gap: 16 }}>
@@ -89,7 +95,7 @@ export function History({ orders, title }: { orders: Order[]; title: string }) {
             {order.shares
               ?.filter((share) => share.refunded > 0)
               .map((share) => (
-                <Text key={share.name} style={[s.label, { color: colors.green }]}>
+                <Text key={share.name} style={[s.label, { color: colors.greenText }]}>
                   {share.name} · {money(share.refunded)} refunded
                 </Text>
               ))}
@@ -103,8 +109,8 @@ export function History({ orders, title }: { orders: Order[]; title: string }) {
                 textAlign: 'right',
                 color:
                   order.status === 'cancelled' || (order.delivery?.issue && !order.delivery.reply)
-                    ? colors.red
-                    : colors.green,
+                    ? colors.redText
+                    : colors.greenText,
               },
             ]}
           >
@@ -116,82 +122,85 @@ export function History({ orders, title }: { orders: Order[]; title: string }) {
   );
 }
 
-export const s = StyleSheet.create({
-  content: {
-    paddingHorizontal: 20,
-    paddingTop: 22,
-    gap: 22,
-    alignSelf: 'center',
-    width: '100%',
-    maxWidth: 1080,
-  },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  title: {
-    color: colors.ink,
-    fontFamily: fonts.black,
-    fontSize: 36,
-    letterSpacing: -1.45,
-    lineHeight: 43,
-  },
-  smallTitle: {
-    color: colors.ink,
-    fontFamily: fonts.bold,
-    fontSize: 20,
-    letterSpacing: -0.6,
-  },
-  item: {
-    fontFamily: fonts.bold,
-    color: colors.ink,
-    fontSize: 17,
-    letterSpacing: -0.35,
-  },
-  body: {
-    fontFamily: fonts.regular,
-    fontSize: 15,
-    color: colors.muted,
-    lineHeight: 21,
-  },
-  label: { fontFamily: fonts.bold, color: colors.ink, fontSize: 14 },
-  eyebrow: {
-    fontFamily: fonts.black,
-    fontSize: 12,
-    letterSpacing: 1.4,
-    color: colors.muted,
-    textTransform: 'uppercase',
-  },
-  sheet: {
-    backgroundColor: colors.white,
-    boxShadow: shadows.paper,
-    borderColor: colors.line,
-    borderRadius: 20,
-    padding: 18,
-    gap: 18,
-  },
-  qty: {
-    fontFamily: fonts.bold,
-    fontVariant: ['tabular-nums'],
-    textAlign: 'center',
-    fontSize: 16,
-    color: colors.ink,
-    paddingVertical: 4,
-    minWidth: 32,
-    paddingHorizontal: 6,
-    borderRadius: 8,
-    backgroundColor: colors.paper,
-  },
-  record: { paddingBottom: 14, borderBottomWidth: 1, borderColor: colors.line },
-  empty: {
-    paddingHorizontal: 8,
-    paddingVertical: 28,
-    alignItems: 'center',
-    gap: 10,
-  },
-  emptyTitle: {
-    textAlign: 'center',
-    fontFamily: fonts.black,
-    fontSize: 26,
-    color: colors.ink,
-    letterSpacing: -0.7,
-    marginTop: 10,
-  },
-});
+// other operations sheets extend these rules, so the builder is exported too.
+export const sharedStyles = (colors: Colors, shadows: Shadows) =>
+  StyleSheet.create({
+    content: {
+      paddingHorizontal: 20,
+      paddingTop: 22,
+      gap: 22,
+      alignSelf: 'center',
+      width: '100%',
+      maxWidth: 1080,
+    },
+    row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    title: {
+      color: colors.ink,
+      fontFamily: fonts.black,
+      fontSize: 36,
+      letterSpacing: -1.45,
+      lineHeight: 43,
+    },
+    smallTitle: {
+      color: colors.ink,
+      fontFamily: fonts.bold,
+      fontSize: 20,
+      letterSpacing: -0.6,
+    },
+    item: {
+      fontFamily: fonts.bold,
+      color: colors.ink,
+      fontSize: 17,
+      letterSpacing: -0.35,
+    },
+    body: {
+      fontFamily: fonts.regular,
+      fontSize: 15,
+      color: colors.muted,
+      lineHeight: 21,
+    },
+    label: { fontFamily: fonts.bold, color: colors.ink, fontSize: 14 },
+    eyebrow: {
+      fontFamily: fonts.black,
+      fontSize: 12,
+      letterSpacing: 1.4,
+      color: colors.muted,
+      textTransform: 'uppercase',
+    },
+    sheet: {
+      backgroundColor: colors.surface,
+      boxShadow: shadows.paper,
+      borderColor: colors.line,
+      borderRadius: 20,
+      padding: 18,
+      gap: 18,
+    },
+    qty: {
+      fontFamily: fonts.bold,
+      fontVariant: ['tabular-nums'],
+      textAlign: 'center',
+      fontSize: 16,
+      color: colors.ink,
+      paddingVertical: 4,
+      minWidth: 32,
+      paddingHorizontal: 6,
+      borderRadius: 8,
+      backgroundColor: colors.paper,
+    },
+    record: { paddingBottom: 14, borderBottomWidth: 1, borderColor: colors.line },
+    empty: {
+      paddingHorizontal: 8,
+      paddingVertical: 28,
+      alignItems: 'center',
+      gap: 10,
+    },
+    emptyTitle: {
+      textAlign: 'center',
+      fontFamily: fonts.black,
+      fontSize: 26,
+      color: colors.ink,
+      letterSpacing: -0.7,
+      marginTop: 10,
+    },
+  });
+export const useShared = themed(sharedStyles);

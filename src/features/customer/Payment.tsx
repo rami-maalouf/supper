@@ -3,12 +3,15 @@ import { View, Text, Pressable } from 'react-native';
 import { CreditCard, CircleCheck, Clock3, ChevronRight } from 'lucide-react-native';
 import { dish, money, type Order, type Share, type ShareLine } from '../../domain/model';
 import { useSession } from '../../data/session';
-import { Button, colors, feedback } from '../../ui/theme';
+import { Button, feedback, useColors } from '../../ui/theme';
 import { Sheet } from '../../ui/sheet';
-import { s } from './common';
-import { ReceiptRow, ItemRow, r } from './receipt-row';
+import { useCommon } from './common';
+import { ReceiptRow, ItemRow, useReceipt } from './receipt-row';
 
 export function Payment({ order, share }: { order: Order; share: Share }) {
+  const colors = useColors();
+  const s = useCommon();
+  const r = useReceipt();
   const [open, setOpen] = useState(false);
   const [missing, setMissing] = useState<ShareLine>();
   const { busy, send, message } = useSession();
@@ -41,8 +44,11 @@ export function Payment({ order, share }: { order: Order; share: Share }) {
       ) : null}
       {share.refunded > 0 ? (
         <View style={[s.row, { paddingBottom: 13 }]}>
-          <CircleCheck size={18} color={colors.green} />
-          <Text accessibilityLiveRegion="polite" style={[r.item, { flex: 1, color: colors.green }]}>
+          <CircleCheck size={18} color={colors.greenText} />
+          <Text
+            accessibilityLiveRegion="polite"
+            style={[r.item, { flex: 1, color: colors.greenText }]}
+          >
             {money(share.refunded)} refunded to you
           </Text>
         </View>
@@ -57,7 +63,7 @@ export function Payment({ order, share }: { order: Order; share: Share }) {
                   style={[
                     r.meta,
                     {
-                      color: line.state === 'refunded' ? colors.green : colors.muted,
+                      color: line.state === 'refunded' ? colors.greenText : colors.muted,
                       marginTop: 3,
                     },
                   ]}

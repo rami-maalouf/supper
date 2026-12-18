@@ -1,12 +1,14 @@
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 import type { Status } from '../../domain/model';
-import { colors } from '../../ui/theme';
+import { useColors } from '../../ui/theme';
 
 const crust = '#EF983A';
 const cheese = '#FFDA70';
 const cream = '#FFF6DF';
 const red = '#F34527';
-const ink = colors.ink;
+// the box keeps its printed colours. only lines that sit on the page follow the appearance.
+const ink = '#191917';
+const white = '#FFFFFF';
 const basil = '#42A06F';
 
 function Pie() {
@@ -39,10 +41,10 @@ function Pie() {
 function Ticket() {
   return (
     <G rotation={-9} origin="117,60">
-      <Path d="M89 76V14l6 4 6-4 6 4 6-4 6 4 6-4 6 4 6-4 6 4 6-4v62Z" fill={colors.white} />
+      <Path d="M89 76V14l6 4 6-4 6 4 6-4 6 4 6-4 6 4 6-4 6 4 6-4v62Z" fill={white} />
       <Path d="M101 33h35m-35 9h20m-20 9h10m15 0h10" />
       <Circle cx="148" cy="45" r="15" fill={basil} />
-      <Path d="m141 45 5 5 9-10" stroke={colors.white} strokeWidth="3" />
+      <Path d="m141 45 5 5 9-10" stroke={white} strokeWidth="3" />
     </G>
   );
 }
@@ -98,12 +100,13 @@ function Parcel({ sad }: { sad: boolean }) {
 }
 
 function Wheels({ moving }: { moving: boolean }) {
+  const { ink: line, raised } = useColors();
   return (
     <>
-      {moving ? <Path d="M14 66h39M8 77h28m-14 21h13" /> : <Path d="M44 118H23m2-7h9" />}
+      <Path stroke={line} d={moving ? 'M14 66h39M8 77h28m-14 21h13' : 'M44 118H23m2-7h9'} />
       {[70, 146].map((x) => (
         <G key={x}>
-          <Circle cx={x} cy="112" r="13" fill={ink} />
+          <Circle cx={x} cy="112" r="13" fill={line === ink ? ink : raised} />
           <Circle cx={x} cy="112" r="7" fill={cream} />
           <Circle cx={x} cy="112" r="2" fill={red} stroke="none" />
         </G>
@@ -123,12 +126,19 @@ export function PizzaBox({
   replied?: boolean;
   height?: number;
 }) {
+  const { ink: line, shade } = useColors();
   const wheeled = status === 'pickedUp' || status === 'claimed';
   const sad = (paused && !replied) || status === 'cancelled';
   const open = !status || status === 'delivered';
   return (
     <Svg accessible={false} width={height * 1.82} height={height} viewBox="0 0 248 136">
-      <Ellipse cx="123" cy={wheeled ? 125 : 116} rx="91" ry="5" fill="#1F130A12" />
+      <Ellipse
+        cx="123"
+        cy={wheeled ? 125 : 116}
+        rx="91"
+        ry="5"
+        fill={line === ink ? '#1F130A12' : shade}
+      />
       <G fill="none" stroke={ink} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
         <G transform={status === 'ready' || status === 'cancelled' ? 'translate(0 -4)' : undefined}>
           <Path d="M48 85 81 60h118l-32 25Z" fill={open ? '#FFDAA7' : cream} />
@@ -151,7 +161,7 @@ export function PizzaBox({
           ) : (
             <>
               <Path d="M98 86l32-26h28l-31 26Z" stroke="none" fill={red} />
-              <Path d="M119 66V15" />
+              <Path d="M119 66V15" stroke={line} />
               <Path
                 d="M119 15q8-5 19-1t20 0l-5 12 5 10q-7 4-19 0t-20 1Z"
                 fill={sad ? cheese : red}
@@ -165,7 +175,7 @@ export function PizzaBox({
           <Wheels moving={status === 'pickedUp' && !paused} />
         ) : (
           <>
-            <Path d="m52 53-10-6m15-3-3-9M33 96l-11 4m10-13-8-2" />
+            <Path d="m52 53-10-6m15-3-3-9M33 96l-11 4m10-13-8-2" stroke={line} />
             <Path d="M197 95q2 10 11 11q-10 2-11 11q-1-9-11-11q9-1 11-11Z" fill={cheese} />
           </>
         )}
@@ -175,7 +185,7 @@ export function PizzaBox({
             {sad ? (
               <Path d="M189 26v13m0 9v.2" strokeWidth="4" />
             ) : (
-              <Path d="m178 37 9 8 13-16" stroke={colors.white} strokeWidth="4" />
+              <Path d="m178 37 9 8 13-16" stroke={white} strokeWidth="4" />
             )}
           </G>
         ) : (
