@@ -111,6 +111,8 @@ function buildEvidenceSite({
     '--session',
     sessionId,
     '--screenshots',
+    '--eas-cli-version',
+    EAS_CLI_VERSION,
     '--subject',
     `Supper QA · ${laneLabel}`,
     '--verdict',
@@ -142,6 +144,11 @@ function buildEvidenceSite({
     } catch {
       // ignore non-JSON lines
     }
+  }
+  if (!siteUrl) {
+    console.error(`[evidence:${laneId}] deploy returned no URL (status=${runRes.status})`);
+    if (runRes.stdout) console.error(runRes.stdout.slice(-1500));
+    if (runRes.stderr) console.error(runRes.stderr.slice(-1500));
   }
 
   let thumbs = '';
