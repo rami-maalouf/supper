@@ -340,9 +340,9 @@ export async function watchCourierReply(
   apiUrl: string,
   samToken: string,
   orderId: number,
-  options: { pollMs?: number; timeoutMs?: number; logPath?: string } = {},
+  options: { pollMs?: number; timeoutMs?: number; replyDelayMs?: number; logPath?: string } = {},
 ) {
-  const { pollMs = 400, timeoutMs = 600_000, logPath } = options;
+  const { pollMs = 400, timeoutMs = 600_000, replyDelayMs = 4000, logPath } = options;
   const sam = new ApiClient(apiUrl, samToken);
   const deadline = Date.now() + timeoutMs;
   const events: string[] = [];
@@ -351,6 +351,7 @@ export async function watchCourierReply(
     const state = await sam.state();
     const order = state.orders.find((o) => o.id === orderId);
     if (order?.delivery?.issue && !order.delivery.reply) {
+      if (replyDelayMs > 0) await sleep(replyDelayMs);
       await sam.send({
         type: 'reply',
         orderId,

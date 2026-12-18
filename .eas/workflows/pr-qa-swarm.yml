@@ -139,7 +139,7 @@ jobs:
       limits:
         builds: 0
         simulator_minutes: 14
-        sandbox_minutes: 15
+        sandbox_minutes: 25
         concurrent_sandboxes: 1
       prompt: |
         Project: @${{ account.name }}/${{ app.slug }} (app ID ${{ app.id }}).
@@ -150,7 +150,7 @@ jobs:
         Device: iPhone 17 (platform: ios)
         Supper test API URL: ${{ needs.checks.outputs.api_url }}
 
-        Create one Linux sandbox from git ref ${{ needs.checks.outputs.commit_sha }}, install bun if missing, and run `bun install --frozen-lockfile`.
+        Create one Linux sandbox with `maxDurationMinutes: 15` from git ref ${{ needs.checks.outputs.commit_sha }} (if startup returns ERRORED, stop it and retry `sandbox_create` once). Install bun if missing, and run `bun install --frozen-lockfile`.
         Read `.eas/agents/check-pr.md` and `.eas/agents/app-facts.md` in the sandbox and follow every step exactly.
         Upload `result.json` with artifact name `result`, then stop the simulator and the sandbox.
 
@@ -166,7 +166,7 @@ jobs:
       limits:
         builds: 0
         simulator_minutes: 14
-        sandbox_minutes: 15
+        sandbox_minutes: 25
         concurrent_sandboxes: 1
       prompt: |
         Project: @${{ account.name }}/${{ app.slug }} (app ID ${{ app.id }}).
@@ -179,7 +179,7 @@ jobs:
         Flow file: .eas/qa-flows/ci-courier-android.md
         Supper test API URL: ${{ needs.checks.outputs.api_url }}
 
-        Create one Linux sandbox from git ref ${{ needs.checks.outputs.commit_sha }}, install bun if missing, and run `bun install --frozen-lockfile`.
+        Create one Linux sandbox with `maxDurationMinutes: 15` from git ref ${{ needs.checks.outputs.commit_sha }} (if startup returns ERRORED, stop it and retry `sandbox_create` once). Install bun if missing, and run `bun install --frozen-lockfile`.
         Read `.eas/agents/qa-lane.md`, `.eas/agents/app-facts.md`, and `.eas/qa-flows/ci-courier-android.md` in the sandbox and follow every step exactly.
         Upload `result.json` with artifact name `result`, then stop the simulator and the sandbox.
 
@@ -195,7 +195,7 @@ jobs:
       limits:
         builds: 0
         simulator_minutes: 14
-        sandbox_minutes: 15
+        sandbox_minutes: 25
         concurrent_sandboxes: 1
       prompt: |
         Project: @${{ account.name }}/${{ app.slug }} (app ID ${{ app.id }}).
@@ -206,7 +206,7 @@ jobs:
         Flow file: .eas/qa-flows/ci-kitchen-ipad.md
         Supper test API URL: ${{ needs.checks.outputs.api_url }}
 
-        Create one Linux sandbox from git ref ${{ needs.checks.outputs.commit_sha }}, install bun if missing, and run `bun install --frozen-lockfile`.
+        Create one Linux sandbox with `maxDurationMinutes: 15` from git ref ${{ needs.checks.outputs.commit_sha }} (if startup returns ERRORED, stop it and retry `sandbox_create` once). Install bun if missing, and run `bun install --frozen-lockfile`.
         Read `.eas/agents/qa-lane.md`, `.eas/agents/app-facts.md`, and `.eas/qa-flows/ci-kitchen-ipad.md` in the sandbox and follow every step exactly.
         Upload `result.json` with artifact name `result`, then stop the simulator and the sandbox.
 
@@ -222,7 +222,7 @@ jobs:
       limits:
         builds: 0
         simulator_minutes: 14
-        sandbox_minutes: 15
+        sandbox_minutes: 25
         concurrent_sandboxes: 1
       prompt: |
         Project: @${{ account.name }}/${{ app.slug }} (app ID ${{ app.id }}).
@@ -233,7 +233,7 @@ jobs:
         Flow file: .eas/qa-flows/ci-customer-refund.md
         Supper test API URL: ${{ needs.checks.outputs.api_url }}
 
-        Create one Linux sandbox from git ref ${{ needs.checks.outputs.commit_sha }}, install bun if missing, and run `bun install --frozen-lockfile`.
+        Create one Linux sandbox with `maxDurationMinutes: 15` from git ref ${{ needs.checks.outputs.commit_sha }} (if startup returns ERRORED, stop it and retry `sandbox_create` once). Install bun if missing, and run `bun install --frozen-lockfile`.
         Read `.eas/agents/qa-lane.md`, `.eas/agents/app-facts.md`, and `.eas/qa-flows/ci-customer-refund.md` in the sandbox and follow every step exactly.
         Upload `result.json` with artifact name `result`, then stop the simulator and the sandbox.
 
@@ -306,6 +306,7 @@ jobs:
           name: result
       - id: report
         name: Collect session evidence & build report
+        if: ${{ always() }}
         run: |
           L1_RESULT_PATH="${{ steps.l1.outputs.artifact_path || '' }}" \
           L2_RESULT_PATH="${{ steps.l2.outputs.artifact_path || '' }}" \
@@ -322,22 +323,23 @@ jobs:
   comment:
     name: 7. Update PR comment
     type: github-comment
-    needs: [summarize]
-    if: ${{ github.event_name == 'pull_request' }}
+    after: [summarize]
+    if: ${{ github.event_name == 'pull_request' && (after.summarize.outputs.comment_md || '') != '' }}
     params:
-      payload: ${{ needs.summarize.outputs.comment_md }}
+      payload: ${{ after.summarize.outputs.comment_md }}
 
   report:
     name: 7. Workflow verification report
     type: doc
-    needs: [summarize]
+    after: [summarize]
+    if: ${{ (after.summarize.outputs.comment_md || '') != '' }}
     params:
-      md: ${{ needs.summarize.outputs.comment_md }}
+      md: ${{ after.summarize.outputs.comment_md }}
 
   gate:
     name: 8. Enforce QA verdict
-    needs: [summarize]
-    if: ${{ needs.summarize.outputs.all_passed != 'true' }}
+    after: [summarize]
+    if: ${{ after.summarize.outputs.all_passed != 'true' }}
     steps:
       - run: |
           echo "One or more QA lanes failed or were blocked. See the PR comment and preserved evidence."

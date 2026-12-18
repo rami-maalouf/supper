@@ -39,6 +39,7 @@ describe('CI lane fixture seeding and scripted counterparts', () => {
     const watcher = watchCourierReply(api.url.href, result.tokens.sam!, orderId, {
       pollMs: 25,
       timeoutMs: 5000,
+      replyDelayMs: 0,
     });
 
     await courier2.send({ type: 'claim', orderId });

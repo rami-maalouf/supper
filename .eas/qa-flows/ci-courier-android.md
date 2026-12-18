@@ -9,8 +9,8 @@ This lane runs inside an **Expo Agent Session** on an Android Pixel 9 emulator. 
 3. On Frankie's Customer menu on Android, verify the PR's visible changes (for example dark palette contrast, layout, sheets, or native controls) render cleanly on Android with no clipped text or broken surfaces. Take a screenshot.
 4. Switch to the Courier role (`Switch role` → `Courier`). Confirm the seeded reassigned pickup offer appears with `Another courier released this pickup. It's available again.`. Take a screenshot.
 5. Tap `Accept delivery`, then `Confirm pickup`. Verify the route map and pickup details render cleanly on Android.
-6. Tap `Report a problem` → `No building access`. Confirm `Delivery paused` appears and `Mark delivered` is NOT shown while paused. Wait a few seconds for the scripted HTTP Host (Sam) watcher to reply `Meet outside`, then confirm `Customer replied` and `Meet the customer outside the building.` appear. Take a screenshot.
-7. Tap `Retry delivery`, then `Mark delivered` → `Confirm delivery`. Confirm `Delivery complete` renders cleanly on Android. Take a screenshot.
+6. Tap `Report a problem` → `No building access`. Immediately confirm `Delivery paused` appears and `Mark delivered` is NOT shown while paused (take a screenshot). Then wait ~5 seconds for the scripted HTTP Host (Sam) watcher to reply `Meet outside`, and confirm `Customer replied` and `Meet the customer outside the building.` appear. Take a screenshot.
+7. Tap `Retry delivery`, then `Mark delivered` → `Confirm delivery`. Confirm delivery completed cleanly by verifying either `Delivery complete` (when no other ready offers exist) OR that the seeded Order `#<id>` appears under `Recent deliveries` (when other ready offers remain in the shared test server). Take a screenshot.
 
 ## Out of scope
 
@@ -19,4 +19,4 @@ This lane runs inside an **Expo Agent Session** on an Android Pixel 9 emulator. 
 
 ## Pass condition
 
-The PR's visible changes (including dark appearance when relevant) hold up on Android without regressions, the seeded reassigned pickup pauses on `No building access`, the scripted host `Meet outside` reply unlocks retry, and delivery completes cleanly.
+The PR's visible changes (including dark appearance when relevant) hold up on Android without regressions, the seeded reassigned pickup pauses on `No building access`, the scripted host `Meet outside` reply unlocks retry, and the seeded order completes delivery (`Delivery complete` or listed under `Recent deliveries`).
